@@ -24,8 +24,12 @@ app.secret_key = os.environ.get("SESSION_SECRET", "sqlmap_secure_key")
 # SQLMap Wrapper
 sqlmap = SQLMapWrapper()
 
+# SQLMap Tester
+sqlmap_tester = None
+
 # Global değişkenler
 tasks = {}
+test_results = {}
 
 # Kullanıcı tarama geçmişi
 HISTORY_FILE = "scan_history.json"
