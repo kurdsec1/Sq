@@ -48,6 +48,11 @@ def index():
     """Render the main application page"""
     return render_template('index.html')
 
+@app.route('/test')
+def test_page():
+    """Render the test menu page"""
+    return render_template('test_menu.html')
+
 @app.route('/run_sqlmap', methods=['POST'])
 def run_sqlmap():
     """Start a new SQLMap scan with the provided parameters"""
