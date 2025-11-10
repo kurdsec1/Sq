@@ -433,6 +433,199 @@ def install_sqlmap():
             'message': str(e)
         }), 500
 
+@app.route('/test_methods', methods=['GET', 'POST'])
+def test_methods():
+    """Test different SQLMap execution methods"""
+    global sqlmap_tester, test_results
+    
+    try:
+        # Get test URL from request or use default
+        if request.method == 'POST':
+            test_url = request.form.get('test_url', 'http://testphp.vulnweb.com/artists.php?artist=1')
+        else:
+            test_url = request.args.get('test_url', 'http://testphp.vulnweb.com/artists.php?artist=1')
+        
+        # Ensure SQLMap is installed
+        if not sqlmap.ensure_installed():
+            return jsonify({
+                'status': 'error',
+                'message': 'SQLMap kurulu değil ve indirilemedi'
+            }), 500
+        
+        # Get SQLMap path
+        sqlmap_path = sqlmap.get_status()['path']
+        if not sqlmap_path:
+            return jsonify({
+                'status': 'error',
+                'message': 'SQLMap yolu bulunamadı'
+            }), 500
+        
+        logger.info(f"🧪 Testing SQLMap methods with URL: {test_url}")
+        logger.info(f"📁 SQLMap path: {sqlmap_path}")
+        
+        # Create tester
+        sqlmap_tester = SQLMapTester(sqlmap_path)
+        
+        # Run tests in background
+        def run_tests():
+            global test_results
+            test_results = sqlmap_tester.test_all_methods(test_url)
+            logger.info("✅ All tests completed!")
+        
+        thread = threading.Thread(target=run_tests)
+        thread.daemon = True
+        thread.start()
+        
+        return jsonify({
+            'status': 'running',
+            'message': 'Testler başlatıldı. Sonuçlar için /test_results endpoint\'ini kullanın.',
+            'test_url': test_url,
+            'sqlmap_path': sqlmap_path
+        })
+        
+    except Exception as e:
+        logger.error(f"Test error: {e}")
+        return jsonify({
+            'status': 'error',
+            'message': str(e)
+        }), 500
+
+@app.route('/test_results')
+def get_test_results():
+    """Get test results"""
+    global test_results, sqlmap_tester
+    
+    if not test_results:
+        return jsonify({
+            'status': 'no_results',
+            'message': 'Henüz test sonucu yok. Önce /test_methods endpoint\'ini çağırın.'
+        })
+    
+    # Get working methods
+    working_methods = []
+    failed_methods = []
+    
+    for method_id, result in test_results.items():
+        if result['status'] == 'success':
+            working_methods.append({
+                'id': method_id,
+                'name': result['name'],
+                'execution_time': result['execution_time'],
+                'command': result['command'],
+                'output_preview': result['output'][:500] if result['output'] else ''
+            })
+        else:
+            failed_methods.append({
+                'id': method_id,
+                'name': result['name'],
+                'status': result['status'],
+                'error': result.get('error', 'Unknown error'),
+                'command': result['command']
+            })
+    
+    # Sort working methods by execution time
+    working_methods.sort(key=lambda x: x['execution_time'])
+    
+    return jsonify({
+        'status': 'completed',
+        'total_methods': len(test_results),
+        'working_methods_count': len(working_methods),
+        'failed_methods_count': len(failed_methods),
+        'working_methods': working_methods,
+        'failed_methods': failed_methods,
+        'best_method': working_methods[0] if working_methods else None,
+        'recommendation': working_methods[0]['name'] if working_methods else 'Hiçbir yöntem çalışmadı'
+    })
+
+@app.route('/test_result/<method_id>')
+def get_test_result_detail(method_id):
+    """Get detailed result for a specific test method"""
+    global test_results
+    
+    if method_id not in test_results:
+        return jsonify({
+            'status': 'not_found',
+            'message': f'Method {method_id} bulunamadı'
+        }), 404
+    
+    result = test_results[method_id]
+    
+    return jsonify({
+        'status': 'success',
+        'method': result
+    })
+
+@app.route('/run_sqlmap_with_method', methods=['POST'])
+def run_sqlmap_with_method():
+    """Run SQLMap using a specific tested method"""
+    target_url = request.form.get('target_url')
+    method_id = request.form.get('method_id', 'method_1')
+    additional_params = request.form.get('additional_params', '')
+    
+    if not target_url:
+        return jsonify({'status': 'error', 'message': 'Target URL gerekli'}), 400
+    
+    try:
+        # Get the command from test results
+        global test_results
+        
+        if method_id not in test_results:
+            return jsonify({
+                'status': 'error',
+                'message': f'Method {method_id} test edilmemiş. Önce /test_methods çağırın.'
+            }), 400
+        
+        if test_results[method_id]['status'] != 'success':
+            return jsonify({
+                'status': 'error',
+                'message': f'Method {method_id} çalışmıyor. Başka bir method deneyin.'
+            }), 400
+        
+        # Create task
+        task_id = f"task_{int(time.time())}"
+        
+        # Build command based on method
+        args = ['-u', target_url, '--batch', '--dbs']
+        if additional_params:
+            args.extend(shlex.split(additional_params))
+        
+        command = sqlmap.get_command(args)
+        
+        task = {
+            'id': task_id,
+            'target_url': target_url,
+            'command': command,
+            'start_time': time.time(),
+            'status': 'running',
+            'progress': 0,
+            'output': [],
+            'databases': [],
+            'dbms': None,
+            'additional_params': additional_params,
+            'method_used': method_id,
+            'timestamp': datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        }
+        
+        tasks[task_id] = task
+        
+        # Start in background
+        thread = threading.Thread(target=_run_task, args=(task_id, command))
+        thread.daemon = True
+        thread.start()
+        
+        return jsonify({
+            'status': 'success',
+            'task_id': task_id,
+            'method_used': test_results[method_id]['name']
+        })
+        
+    except Exception as e:
+        logger.error(f"Error running SQLMap: {e}")
+        return jsonify({
+            'status': 'error',
+            'message': str(e)
+        }), 500
+
 if __name__ == '__main__':
     # Initialize SQLMap on startup
     logger.info("🚀 Flask sunucusu başlatılıyor...")
