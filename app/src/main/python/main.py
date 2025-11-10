@@ -11,6 +11,7 @@ import json
 import sys
 from datetime import datetime
 from sqlmap_wrapper import SQLMapWrapper
+from test_sqlmap_methods import SQLMapTester
 
 # Configure logging
 logging.basicConfig(level=logging.DEBUG)
