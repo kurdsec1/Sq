@@ -140,44 +140,67 @@ def run_sqlmap():
 
 def _run_task(task_id, command):
     """Run SQLMap scan in background"""
-    logger.debug(f"Starting task {task_id} with command: {command}")
+    logger.info(f"🔧 _run_task started for task {task_id}")
+    logger.info(f"   Command type: {type(command)}")
+    logger.info(f"   Command: {command}")
     
-    import sys
     try:
+        # Validate task exists
+        if task_id not in tasks:
+            logger.error(f"❌ Task {task_id} not found in tasks dictionary")
+            return
+        
+        # Start process
+        logger.info(f"🚀 Starting subprocess...")
+        
         if isinstance(command, list):
             # Android Chaquopy ortamında list command
+            logger.info(f"   Using list command (Popen)")
             process = subprocess.Popen(
                 command,
                 stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
+                stderr=subprocess.PIPE,
                 universal_newlines=True,
                 bufsize=1
             )
         else:
             # Normal string command
+            logger.info(f"   Using shell command (Popen with shell=True)")
             process = subprocess.Popen(
                 command,
                 shell=True,
                 stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
+                stderr=subprocess.PIPE,
                 universal_newlines=True,
                 bufsize=1
             )
         
+        logger.info(f"✅ Process started with PID: {process.pid}")
+        
         if task_id in tasks:
             tasks[task_id]['process'] = process
+            tasks[task_id]['pid'] = process.pid
         
         # Process output line by line
+        line_count = 0
         if process.stdout:
             try:
+                logger.info(f"📖 Reading process output...")
+                
                 for line in iter(process.stdout.readline, ''):
                     if not line:
                         break
-                        
+                    
+                    line_count += 1
                     line = line.strip()
+                    
                     if not line:
                         continue
-                        
+                    
+                    # Log every 10th line to avoid spam
+                    if line_count % 10 == 0:
+                        logger.debug(f"   Line {line_count}: {line[:80]}...")
+                    
                     # Store the line
                     if task_id in tasks:
                         tasks[task_id]['output'].append(line)
@@ -187,6 +210,7 @@ def _run_task(task_id, command):
                             dbms_match = re.search(r'the back-end DBMS is ([^$]+)', line)
                             if dbms_match:
                                 tasks[task_id]['dbms'] = dbms_match.group(1).strip()
+                                logger.info(f"   🗄️ DBMS detected: {tasks[task_id]['dbms']}")
                         
                         # Update progress
                         if 'the faster' in line:
@@ -209,29 +233,60 @@ def _run_task(task_id, command):
                                 db_name = db_match.group(1).strip()
                                 if db_name and db_name not in tasks[task_id]['databases']:
                                     tasks[task_id]['databases'].append(db_name)
+                                    logger.info(f"   💾 Database found: {db_name}")
+                
+                logger.info(f"✅ Finished reading output. Total lines: {line_count}")
+                
             except Exception as e:
-                logger.error(f"Error reading process output: {e}")
+                logger.error(f"❌ Error reading process output: {e}", exc_info=True)
                 if task_id in tasks:
                     tasks[task_id]['output'].append(f'[ERROR] Output reading error: {str(e)}')
         
+        # Read stderr if any
+        if process.stderr:
+            stderr_output = process.stderr.read()
+            if stderr_output:
+                logger.warning(f"⚠️ STDERR output: {stderr_output[:500]}")
+                if task_id in tasks:
+                    tasks[task_id]['output'].append(f'[STDERR] {stderr_output}')
+        
+        # Wait for process to complete
+        logger.info(f"⏳ Waiting for process to complete...")
+        process.wait()
+        logger.info(f"✅ Process completed with return code: {process.returncode}")
+        
         # Set final status
         if task_id in tasks:
-            process.wait()
-            if process.returncode == 0:
+            if process.returncode == 0 or len(tasks[task_id]['databases']) > 0:
                 tasks[task_id]['status'] = 'completed'
                 tasks[task_id]['progress'] = 100
+                logger.info(f"✅ Task {task_id} completed successfully")
                 
                 # Save to history
                 _save_to_history(tasks[task_id])
             else:
                 tasks[task_id]['status'] = 'failed'
                 tasks[task_id]['error'] = f"Process exited with code {process.returncode}"
+                logger.error(f"❌ Task {task_id} failed with code {process.returncode}")
     
-    except Exception as e:
-        logger.error(f"Error running task {task_id}: {str(e)}")
+    except FileNotFoundError as e:
+        logger.error(f"❌ File not found error in task {task_id}: {e}", exc_info=True)
         if task_id in tasks:
             tasks[task_id]['status'] = 'failed'
-            tasks[task_id]['error'] = str(e)
+            tasks[task_id]['error'] = f'Dosya bulunamadı: {str(e)}'
+            
+    except PermissionError as e:
+        logger.error(f"❌ Permission error in task {task_id}: {e}", exc_info=True)
+        if task_id in tasks:
+            tasks[task_id]['status'] = 'failed'
+            tasks[task_id]['error'] = f'İzin hatası: {str(e)}'
+            
+    except Exception as e:
+        logger.error(f"❌ Unexpected error running task {task_id}: {e}", exc_info=True)
+        if task_id in tasks:
+            tasks[task_id]['status'] = 'failed'
+            tasks[task_id]['error'] = f'Beklenmeyen hata: {str(e)}'
+            tasks[task_id]['exception_type'] = type(e).__name__
 
 
 
