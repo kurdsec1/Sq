@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQLMap Test Menüsü</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #e0e0e0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #00ff88;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            text-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #aaa;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+        
+        .section {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(0, 255, 136, 0.2);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .section h2 {
+            color: #00ff88;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+            display: flex;
+            align-items: center;
+        }
+        
+        .section h2::before {
+            content: '🧪';
+            margin-right: 10px;
+            font-size: 1.2em;
+        }
+        
+        .input-group {
+            margin-bottom: 15px;
+        }
+        
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #00ff88;
+            font-weight: bold;
+        }
+        
+        .input-group input {
+            width: 100%;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(0, 255, 136, 0.3);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        
+        .input-group input:focus {
+            outline: none;
+            border-color: #00ff88;
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.3);
+        }
+        
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #00ff88 0%, #00cc6a 100%);
+            color: #1a1a2e;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 255, 136, 0.4);
+        }
+        
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #00ff88;
+            border: 1px solid #00ff88;
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(0, 255, 136, 0.2);
+        }
+        
+        .results {
+            margin-top: 20px;
+        }
+        
+        .method-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            transition: all 0.3s;
+        }
+        
+        .method-card:hover {
+            transform: translateX(5px);
+            border-color: #00ff88;
+        }
+        
+        .method-card.success {
+            border-color: #00ff88;
+            background: rgba(0, 255, 136, 0.05);
+        }
+        
+        .method-card.failed {
+            border-color: #ff4444;
+            background: rgba(255, 68, 68, 0.05);
+        }
+        
+        .method-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .method-name {
+            font-weight: bold;
+            font-size: 1.1em;
+            color: #fff;
+        }
+        
+        .status-badge {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+        
+        .status-badge.success {
+            background: #00ff88;
+            color: #1a1a2e;
+        }
+        
+        .status-badge.failed {
+            background: #ff4444;
+            color: #fff;
+        }
+        
+        .method-details {
+            color: #aaa;
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+        
+        .method-details p {
+            margin: 5px 0;
+        }
+        
+        .command-box {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            color: #00ff88;
+            margin-top: 10px;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #00ff88;
+        }
+        
+        .loading::after {
+            content: '...';
+            animation: dots 1.5s infinite;
+        }
+        
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60%, 100% { content: '...'; }
+        }
+        
+        .recommendation {
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.1) 0%, rgba(0, 204, 106, 0.1) 100%);
+            border: 2px solid #00ff88;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            text-align: center;
+        }
+        
+        .recommendation h3 {
+            color: #00ff88;
+            margin-bottom: 10px;
+            font-size: 1.3em;
+        }
+        
+        .recommendation p {
+            color: #fff;
+            font-size: 1.1em;
+            margin: 5px 0;
+        }
+        
+        .log-output {
+            background: #000;
+            color: #0f0;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 15px;
+            border: 1px solid #00ff88;
+        }
+        
+        .log-line {
+            margin: 2px 0;
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 SQLMap Test Menüsü</h1>
+        <p class="subtitle">Farklı yöntemlerle SQLMap çalıştırma testleri</p>
+        
+        <div class="section">
+            <h2>Test Başlat</h2>
+            <div class="input-group">
+                <label for="testUrl">Test URL'si:</label>
+                <input type="text" id="testUrl" value="http://testphp.vulnweb.com/artists.php?artist=1" 
+                       placeholder="Test edilecek URL'yi girin">
+            </div>
+            <button class="btn btn-primary" onclick="startTests()">🚀 Testleri Başlat</button>
+            <button class="btn btn-secondary" onclick="checkResults()">🔄 Sonuçları Güncelle</button>
+        </div>
+        
+        <div id="loadingSection" class="section hidden">
+            <div class="loading">
+                <h3>Testler çalıştırılıyor</h3>
+                <p>Bu işlem 1-2 dakika sürebilir...</p>
+            </div>
+        </div>
+        
+        <div id="resultsSection" class="section hidden">
+            <h2>Test Sonuçları</h2>
+            <div id="resultsContainer"></div>
+        </div>
+    </div>
+    
+    <script>
+        let testRunning = false;
+        
+        async function startTests() {
+            const testUrl = document.getElementById('testUrl').value;
+            
+            if (!testUrl) {
+                alert('Lütfen bir test URL\'si girin!');
+                return;
+            }
+            
+            // Show loading
+            document.getElementById('loadingSection').classList.remove('hidden');
+            document.getElementById('resultsSection').classList.add('hidden');
+            testRunning = true;
+            
+            try {
+                const formData = new FormData();
+                formData.append('test_url', testUrl);
+                
+                const response = await fetch('/test_methods', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'running') {
+                    // Start polling for results
+                    setTimeout(checkResults, 3000);
+                } else {
+                    alert('Test başlatılamadı: ' + (data.message || 'Bilinmeyen hata'));
+                    document.getElementById('loadingSection').classList.add('hidden');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Hata: ' + error.message);
+                document.getElementById('loadingSection').classList.add('hidden');
+            }
+        }
+        
+        async function checkResults() {
+            try {
+                const response = await fetch('/test_results');
+                const data = await response.json();
+                
+                if (data.status === 'no_results') {
+                    if (!testRunning) {
+                        alert('Henüz test sonucu yok. Önce testleri başlatın.');
+                    }
+                    return;
+                }
+                
+                if (data.status === 'completed') {
+                    // Hide loading
+                    document.getElementById('loadingSection').classList.add('hidden');
+                    testRunning = false;
+                    
+                    // Show results
+                    displayResults(data);
+                    document.getElementById('resultsSection').classList.remove('hidden');
+                } else {
+                    // Keep polling
+                    if (testRunning) {
+                        setTimeout(checkResults, 3000);
+                    }
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                if (testRunning) {
+                    setTimeout(checkResults, 3000);
+                }
+            }
+        }
+        
+        function displayResults(data) {
+            const container = document.getElementById('resultsContainer');
+            let html = '';
+            
+            // Summary
+            html += `
+                <div style="margin-bottom: 20px; padding: 15px; background: rgba(0,255,136,0.1); border-radius: 10px;">
+                    <h3 style="color: #00ff88; margin-bottom: 10px;">📊 Özet</h3>
+                    <p><strong>Toplam Test:</strong> ${data.total_methods}</p>
+                    <p><strong>✅ Başarılı:</strong> ${data.working_methods_count}</p>
+                    <p><strong>❌ Başarısız:</strong> ${data.failed_methods_count}</p>
+                </div>
+            `;
+            
+            // Recommendation
+            if (data.best_method) {
+                html += `
+                    <div class="recommendation">
+                        <h3>🎯 Önerilen Yöntem</h3>
+                        <p><strong>${data.best_method.name}</strong></p>
+                        <p>Çalışma süresi: ${data.best_method.execution_time.toFixed(2)} saniye</p>
+                    </div>
+                `;
+            } else {
+                html += `
+                    <div class="recommendation" style="border-color: #ff4444; background: rgba(255,68,68,0.1);">
+                        <h3>⚠️ Uyarı</h3>
+                        <p>Hiçbir yöntem çalışmadı!</p>
+                        <p>Lütfen SQLMap kurulumunu kontrol edin.</p>
+                    </div>
+                `;
+            }
+            
+            // Working methods
+            if (data.working_methods.length > 0) {
+                html += '<h3 style="color: #00ff88; margin: 20px 0 10px 0;">✅ Çalışan Yöntemler</h3>';
+                data.working_methods.forEach(method => {
+                    html += `
+                        <div class="method-card success">
+                            <div class="method-header">
+                                <span class="method-name">${method.name}</span>
+                                <span class="status-badge success">BAŞARILI ✅</span>
+                            </div>
+                            <div class="method-details">
+                                <p><strong>ID:</strong> ${method.id}</p>
+                                <p><strong>Çalışma Süresi:</strong> ${method.execution_time.toFixed(2)} saniye</p>
+                                <div class="command-box">${method.command}</div>
+                                ${method.output_preview ? '<p style="margin-top:10px;"><strong>Çıktı Önizleme:</strong></p><div class="log-output">' + escapeHtml(method.output_preview) + '</div>' : ''}
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            
+            // Failed methods
+            if (data.failed_methods.length > 0) {
+                html += '<h3 style="color: #ff4444; margin: 20px 0 10px 0;">❌ Başarısız Yöntemler</h3>';
+                data.failed_methods.forEach(method => {
+                    html += `
+                        <div class="method-card failed">
+                            <div class="method-header">
+                                <span class="method-name">${method.name}</span>
+                                <span class="status-badge failed">BAŞARISIZ ❌</span>
+                            </div>
+                            <div class="method-details">
+                                <p><strong>ID:</strong> ${method.id}</p>
+                                <p><strong>Durum:</strong> ${method.status}</p>
+                                <p><strong>Hata:</strong> ${method.error || 'Bilinmiyor'}</p>
+                                <div class="command-box">${method.command}</div>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            
+            container.innerHTML = html;
+        }
+        
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
