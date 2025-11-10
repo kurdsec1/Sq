@@ -51,61 +51,92 @@ def index():
 @app.route('/run_sqlmap', methods=['POST'])
 def run_sqlmap():
     """Start a new SQLMap scan with the provided parameters"""
-    target_url = request.form.get('target_url')
-    additional_params = request.form.get('additional_params', '')
-    username = request.form.get('username', 'anonim')
-    
-    logger.debug(f"Running SQLMap against {target_url} with params: {additional_params}")
-    
-    # Validate input
-    if not target_url:
-        return jsonify({'status': 'error', 'message': 'Target URL is required'}), 400
-    
-    # Create task ID
-    task_id = f"task_{int(time.time())}"
-    
-    # Prepare SQLMap command using wrapper
     try:
-        args = ['-u', target_url, '--batch', '--dbs']
-        if additional_params:
-            args.extend(shlex.split(additional_params))
+        target_url = request.form.get('target_url')
+        additional_params = request.form.get('additional_params', '')
+        username = request.form.get('username', 'anonim')
         
-        command = sqlmap.get_command(args)
+        logger.info(f"🎯 Starting SQLMap scan")
+        logger.info(f"   Target URL: {target_url}")
+        logger.info(f"   Additional params: {additional_params}")
+        logger.info(f"   User: {username}")
+        
+        # Validate input
+        if not target_url:
+            logger.error("❌ Target URL is missing")
+            return jsonify({'status': 'error', 'message': 'Target URL gerekli'}), 400
+        
+        # Ensure SQLMap is installed
+        logger.info("🔍 Checking SQLMap installation...")
+        if not sqlmap.ensure_installed():
+            logger.error("❌ SQLMap not installed")
+            return jsonify({
+                'status': 'error',
+                'message': 'SQLMap kurulu değil. Önce /install_sqlmap endpoint\'ini çağırın.'
+            }), 500
+        
+        logger.info("✅ SQLMap is ready")
+        
+        # Create task ID
+        task_id = f"task_{int(time.time())}"
+        
+        # Prepare SQLMap command using wrapper
+        try:
+            args = ['-u', target_url, '--batch', '--dbs']
+            if additional_params:
+                args.extend(shlex.split(additional_params))
+            
+            logger.info(f"📝 Building command with args: {args}")
+            command = sqlmap.get_command(args)
+            logger.info(f"✅ Command built: {' '.join(command) if isinstance(command, list) else command}")
+            
+        except Exception as e:
+            logger.error(f"❌ Failed to prepare SQLMap command: {e}", exc_info=True)
+            return jsonify({
+                'status': 'error',
+                'message': f'SQLMap komutu hazırlanamadı: {str(e)}'
+            }), 500
+        
+        # Create task object
+        task = {
+            'id': task_id,
+            'target_url': target_url,
+            'command': command,
+            'start_time': time.time(),
+            'status': 'running',
+            'progress': 0,
+            'output': [],
+            'databases': [],
+            'dbms': None,
+            'additional_params': additional_params,
+            'username': username,
+            'timestamp': datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        }
+        
+        # Store task
+        tasks[task_id] = task
+        logger.info(f"📦 Task {task_id} created")
+        
+        # Start task in background
+        logger.info(f"🚀 Starting background thread for task {task_id}")
+        thread = threading.Thread(target=_run_task, args=(task_id, command))
+        thread.daemon = True
+        thread.start()
+        
+        logger.info(f"✅ Task {task_id} started successfully")
+        
+        return jsonify({
+            'status': 'success',
+            'task_id': task_id,
+            'message': 'Tarama başlatıldı'
+        })
+        
     except Exception as e:
-        logger.error(f"Failed to prepare SQLMap command: {e}")
+        logger.error(f"❌ Unexpected error in run_sqlmap: {e}", exc_info=True)
         return jsonify({
             'status': 'error',
-            'message': f'SQLMap hazırlanamadı: {str(e)}'
+            'message': f'Beklenmeyen hata: {str(e)}'
         }), 500
-    
-    # Create task object
-    task = {
-        'id': task_id,
-        'target_url': target_url,
-        'command': command,
-        'start_time': time.time(),
-        'status': 'running',
-        'progress': 0,
-        'output': [],
-        'databases': [],
-        'dbms': None,
-        'additional_params': additional_params,
-        'username': username,
-        'timestamp': datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    }
-    
-    # Store task
-    tasks[task_id] = task
-    
-    # Start task in background
-    thread = threading.Thread(target=_run_task, args=(task_id, command))
-    thread.daemon = True
-    thread.start()
-    
-    return jsonify({
-        'status': 'success',
-        'task_id': task_id
-    })
 
 def _run_task(task_id, command):
     """Run SQLMap scan in background"""
