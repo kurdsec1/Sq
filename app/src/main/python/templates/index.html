@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQLMap Taraması</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --input-bg: #2a2a2a;
+            --text-color: #f0f0f0;
+            --border-color: #333;
+            --primary-color: #4CAF50;
+            --secondary-color: #2196F3;
+            --accent-color: #FFC107;
+            --danger-color: #F44336;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        h1, h2, h3 {
+            margin-bottom: 1rem;
+        }
+        
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .header h1 {
+            margin-bottom: 0;
+        }
+        
+        .theme-toggle {
+            background: none;
+            border: none;
+            color: var(--text-color);
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+        
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--border-color);
+        }
+        
+        .form-group {
+            margin-bottom: 1.2rem;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+        }
+        
+        .input-group {
+            position: relative;
+        }
+        
+        .input-group input {
+            width: 100%;
+            padding: 0.8rem;
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        
+        .input-group button {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: #777;
+            cursor: pointer;
+        }
+        
+        .quick-params {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 0.5rem;
+        }
+        
+        .param-chip {
+            background-color: var(--input-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 999px;
+            padding: 0.4rem 0.8rem;
+            font-size: 0.9rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .param-chip.active {
+            background-color: var(--secondary-color);
+            border-color: var(--secondary-color);
+        }
+        
+        .param-icon {
+            width: 16px;
+            height: 16px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .primary-button {
+            width: 100%;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 0.8rem;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 1rem;
+        }
+        
+        .secondary-button {
+            width: 100%;
+            background-color: transparent;
+            color: var(--secondary-color);
+            border: 1px solid var(--secondary-color);
+            border-radius: 4px;
+            padding: 0.8rem;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        /* Sonuçlar Bölümü */
+        .results-container {
+            display: none;
+        }
+        
+        .tab-header {
+            display: flex;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 1rem;
+        }
+        
+        .tab-button {
+            padding: 0.8rem 1rem;
+            background: none;
+            border: none;
+            color: var(--text-color);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+        }
+        
+        .tab-button.active {
+            color: var(--primary-color);
+            border-bottom-color: var(--primary-color);
+        }
+        
+        .tab-content {
+            display: none;
+            margin-top: 1rem;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .progress-container {
+            margin-bottom: 1rem;
+        }
+        
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+        
+        .progress-bar {
+            height: 8px;
+            background-color: var(--input-bg);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background-color: var(--primary-color);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        
+        .terminal {
+            background-color: #000;
+            color: #ddd;
+            font-family: 'Courier New', monospace;
+            padding: 1rem;
+            border-radius: 4px;
+            height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+        
+        .info { color: #4CAF50; }
+        .warning { color: #FFC107; }
+        .error { color: #F44336; }
+        
+        .db-list, .table-list, .column-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 0.8rem;
+            margin-top: 1rem;
+        }
+        
+        .db-item, .table-item {
+            background-color: var(--input-bg);
+            padding: 0.8rem;
+            border-radius: 4px;
+            cursor: pointer;
+            text-align: center;
+            border: 1px solid var(--border-color);
+        }
+        
+        .db-item:hover, .table-item:hover {
+            background-color: rgba(33, 150, 243, 0.1);
+        }
+        
+        .column-item {
+            display: flex;
+            align-items: center;
+            background-color: var(--input-bg);
+            padding: 0.5rem 0.8rem;
+            border-radius: 4px;
+            cursor: pointer;
+            border: 1px solid var(--border-color);
+        }
+        
+        .column-item input {
+            margin-right: 8px;
+        }
+        
+        .breadcrumb {
+            display: flex;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            flex-wrap: wrap;
+        }
+        
+        .breadcrumb a {
+            color: var(--secondary-color);
+            text-decoration: none;
+        }
+        
+        .breadcrumb span {
+            margin: 0 0.5rem;
+            color: var(--border-color);
+        }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+        
+        .data-table th,
+        .data-table td {
+            border: 1px solid var(--border-color);
+            padding: 0.5rem;
+            text-align: left;
+        }
+        
+        .data-table th {
+            background-color: var(--input-bg);
+            font-weight: 600;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        .btn-secondary {
+            background-color: var(--secondary-color);
+            color: white;
+        }
+        
+        .btn-outline {
+            background-color: transparent;
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+        }
+        
+        .spinner {
+            width: 24px;
+            height: 24px;
+            border: 3px solid var(--border-color);
+            border-top: 3px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error-message {
+            background-color: rgba(244, 67, 54, 0.1);
+            border: 1px solid var(--danger-color);
+            color: var(--danger-color);
+            padding: 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+        }
+        
+        .success-message {
+            background-color: rgba(76, 175, 80, 0.1);
+            border: 1px solid var(--primary-color);
+            color: var(--primary-color);
+            padding: 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+        }
+        
+        .dump-output {
+            background-color: #000;
+            color: #ddd;
+            font-family: 'Courier New', monospace;
+            padding: 1rem;
+            border-radius: 4px;
+            white-space: pre-wrap;
+            font-size: 0.85rem;
+            line-height: 1.4;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🛡️ SQLMap GUI Pro</h1>
+        <button class="theme-toggle" onclick="toggleTheme()">🌙</button>
+    </div>
+
+    <!-- Ana Form -->
+    <div id="mainForm" class="card">
+        <h2>SQL Injection Taraması</h2>
+        <form id="sqlmapForm">
+            <div class="form-group">
+                <label for="target_url">Hedef URL:</label>
+                <div class="input-group">
+                    <input type="text" id="target_url" name="target_url" 
+                           placeholder="https://example.com/page.php?id=1" required>
+                    <button type="button" onclick="clearUrl()">✕</button>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="additional_params">Ek Parametreler:</label>
+                <div class="input-group">
+                    <input type="text" id="additional_params" name="additional_params" 
+                           placeholder="--random-agent --level=3">
+                    <button type="button" onclick="clearParams()">✕</button>
+                </div>
+                
+                <div class="quick-params">
+                    <div class="param-chip" onclick="addParam('--random-agent')">
+                        <span class="param-icon">🎭</span>
+                        Random Agent
+                    </div>
+                    <div class="param-chip" onclick="addParam('--level=3')">
+                        <span class="param-icon">📈</span>
+                        Level 3
+                    </div>
+                    <div class="param-chip" onclick="addParam('--risk=3')">
+                        <span class="param-icon">⚠️</span>
+                        Risk 3
+                    </div>
+                    <div class="param-chip" onclick="addParam('--threads=5')">
+                        <span class="param-icon">⚡</span>
+                        5 Thread
+                    </div>
+                </div>
+            </div>
+            
+            <button type="submit" class="primary-button">
+                <span>🚀</span>
+                Taramayı Başlat
+            </button>
+            
+            <button type="button" class="secondary-button" onclick="showHistory()">
+                <span>📊</span>
+                Tarama Geçmişi
+            </button>
+        </form>
+    </div>
+
+    <!-- Sonuçlar Bölümü -->
+    <div id="resultsContainer" class="results-container">
+        <div class="card">
+            <div class="tab-header">
+                <button class="tab-button active" onclick="showTab('progress')">İlerleme</button>
+                <button class="tab-button" onclick="showTab('databases')">Veritabanları</button>
+                <button class="tab-button" onclick="showTab('output')">Çıktı</button>
+            </div>
+            
+            <!-- İlerleme Sekmesi -->
+            <div id="progressTab" class="tab-content active">
+                <div class="progress-container">
+                    <div class="progress-info">
+                        <span id="progressText">Başlatılıyor...</span>
+                        <span id="progressPercent">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div id="progressFill" class="progress-fill"></div>
+                    </div>
+                </div>
+                
+                <div id="scanInfo">
+                    <p><strong>Hedef URL:</strong> <span id="targetUrlDisplay"></span></p>
+                    <p><strong>Durum:</strong> <span id="statusDisplay">Çalışıyor...</span></p>
+                    <p><strong>DBMS:</strong> <span id="dbmsDisplay">Bilinmiyor</span></p>
+                </div>
+                
+                <div class="action-buttons">
+                    <button class="btn btn-outline" onclick="goBack()">🔙 Geri Dön</button>
+                    <button class="btn btn-secondary" onclick="refreshStatus()">🔄 Yenile</button>
+                </div>
+            </div>
+            
+            <!-- Veritabanları Sekmesi -->
+            <div id="databasesTab" class="tab-content">
+                <div class="breadcrumb" id="breadcrumb">
+                    <a href="#" onclick="showDatabases()">Veritabanları</a>
+                </div>
+                
+                <div id="databasesList">
+                    <div class="loading">
+                        <div class="spinner"></div>
+                        <span style="margin-left: 10px;">Veritabanları yükleniyor...</span>
+                    </div>
+                </div>
+                
+                <div id="tablesList" class="hidden"></div>
+                <div id="columnsList" class="hidden"></div>
+                <div id="dataDisplay" class="hidden"></div>
+            </div>
+            
+            <!-- Çıktı Sekmesi -->
+            <div id="outputTab" class="tab-content">
+                <div class="terminal" id="terminalOutput">
+                    Çıktı bekleniyor...
+                </div>
+                
+                <div class="action-buttons">
+                    <button class="btn btn-outline" onclick="clearOutput()">🗑️ Temizle</button>
+                    <button class="btn btn-secondary" onclick="copyOutput()">📋 Kopyala</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        let currentTaskId = null;
+        let currentDb = null;
+        let currentTable = null;
+        let statusInterval = null;
+        
+        // Form submission
+        $('#sqlmapForm').on('submit', function(e) {
+            e.preventDefault();
+            
+            const targetUrl = $('#target_url').val().trim();
+            const additionalParams = $('#additional_params').val().trim();
+            
+            if (!targetUrl) {
+                showError('Lütfen hedef URL giriniz');
+                return;
+            }
+            
+            startScan(targetUrl, additionalParams);
+        });
+        
+        function startScan(targetUrl, additionalParams) {
+            $('#mainForm').hide();
+            $('#resultsContainer').show();
+            
+            $('#targetUrlDisplay').text(targetUrl);
+            $('#progressFill').css('width', '0%');
+            $('#progressPercent').text('0%');
+            $('#progressText').text('Başlatılıyor...');
+            $('#terminalOutput').text('');
+            
+            $.ajax({
+                url: '/run_sqlmap',
+                method: 'POST',
+                data: {
+                    target_url: targetUrl,
+                    additional_params: additionalParams
+                },
+                success: function(response) {
+                    currentTaskId = response.task_id;
+                    startStatusPolling();
+                },
+                error: function(xhr, status, error) {
+                    showError('Tarama başlatılamadı: ' + error);
+                    goBack();
+                }
+            });
+        }
+        
+        function startStatusPolling() {
+            if (statusInterval) {
+                clearInterval(statusInterval);
+            }
+            
+            statusInterval = setInterval(function() {
+                if (currentTaskId) {
+                    $.get('/task_status/' + currentTaskId, function(data) {
+                        updateProgress(data);
+                        updateOutput(data.output);
+                        
+                        if (data.status === 'completed') {
+                            clearInterval(statusInterval);
+                            $('#statusDisplay').text('Tamamlandı');
+                            $('#progressText').text('Tarama tamamlandı');
+                            
+                            if (data.databases && data.databases.length > 0) {
+                                showDatabasesData(data.databases);
+                            }
+                        } else if (data.status === 'failed') {
+                            clearInterval(statusInterval);
+                            $('#statusDisplay').text('Başarısız');
+                            $('#progressText').text('Tarama başarısız');
+                            showError('Tarama başarısız oldu');
+                        }
+                        
+                        if (data.dbms) {
+                            $('#dbmsDisplay').text(data.dbms);
+                        }
+                    });
+                }
+            }, 2000);
+        }
+        
+        function updateProgress(data) {
+            const progress = data.progress || 0;
+            $('#progressFill').css('width', progress + '%');
+            $('#progressPercent').text(progress + '%');
+            
+            if (progress > 0 && progress < 100) {
+                $('#progressText').text('Tarama devam ediyor...');
+            }
+        }
+        
+        function updateOutput(output) {
+            if (output && Array.isArray(output)) {
+                const formattedOutput = output.map(line => {
+                    if (line.includes('[INFO]')) {
+                        return '<span class="info">' + line + '</span>';
+                    } else if (line.includes('[ERROR]')) {
+                        return '<span class="error">' + line + '</span>';
+                    } else if (line.includes('[WARN]')) {
+                        return '<span class="warning">' + line + '</span>';
+                    }
+                    return line;
+                }).join('\n');
+                
+                $('#terminalOutput').html(formattedOutput);
+                $('#terminalOutput').scrollTop($('#terminalOutput')[0].scrollHeight);
+            }
+        }
+        
+        function showDatabasesData(databases) {
+            let html = '<div class="db-list">';
+            databases.forEach(db => {
+                html += `<div class="db-item" onclick="selectDatabase('${db}')">${db}</div>`;
+            });
+            html += '</div>';
+            
+            $('#databasesList').html(html);
+            showTab('databases');
+        }
+        
+        function selectDatabase(dbName) {
+            currentDb = dbName;
+            updateBreadcrumb(['Veritabanları', dbName]);
+            
+            $('#tablesList').removeClass('hidden').html('<div class="loading"><div class="spinner"></div><span style="margin-left: 10px;">Tablolar yükleniyor...</span></div>');
+            $('#databasesList').addClass('hidden');
+            
+            $.get(`/get_tables/${currentTaskId}/${dbName}`, function(data) {
+                showTables(data.tables);
+            }).fail(function() {
+                showError('Tablolar yüklenemedi');
+                showDatabases();
+            });
+        }
+        
+        function showTables(tables) {
+            let html = '<div class="table-list">';
+            tables.forEach(table => {
+                html += `<div class="table-item" onclick="selectTable('${table}')">${table}</div>`;
+            });
+            html += '</div>';
+            
+            $('#tablesList').html(html);
+        }
+        
+        function selectTable(tableName) {
+            currentTable = tableName;
+            updateBreadcrumb(['Veritabanları', currentDb, tableName]);
+            
+            $('#columnsList').removeClass('hidden').html('<div class="loading"><div class="spinner"></div><span style="margin-left: 10px;">Sütunlar yükleniyor...</span></div>');
+            $('#tablesList').addClass('hidden');
+            
+            $.get(`/get_columns/${currentTaskId}/${currentDb}/${tableName}`, function(data) {
+                showColumns(data.columns);
+            }).fail(function() {
+                showError('Sütunlar yüklenemedi');
+                showTables();
+            });
+        }
+        
+        function showColumns(columns) {
+            let html = '<h3>Sütunları Seçin:</h3><div class="column-list">';
+            columns.forEach(column => {
+                html += `
+                    <div class="column-item">
+                        <input type="checkbox" value="${column}" id="col_${column}">
+                        <label for="col_${column}">${column}</label>
+                    </div>
+                `;
+            });
+            html += '</div>';
+            
+            html += `
+                <div class="action-buttons" style="margin-top: 1rem;">
+                    <button class="btn btn-primary" onclick="dumpSelectedData()">📁 Seçili Verileri Al</button>
+                    <button class="btn btn-outline" onclick="selectAllColumns()">✅ Tümünü Seç</button>
+                </div>
+            `;
+            
+            $('#columnsList').html(html);
+        }
+        
+        function dumpSelectedData() {
+            const selectedColumns = [];
+            $('#columnsList input:checked').each(function() {
+                selectedColumns.push($(this).val());
+            });
+            
+            if (selectedColumns.length === 0) {
+                showError('Lütfen en az bir sütun seçin');
+                return;
+            }
+            
+            $('#dataDisplay').removeClass('hidden').html('<div class="loading"><div class="spinner"></div><span style="margin-left: 10px;">Veriler alınıyor...</span></div>');
+            $('#columnsList').addClass('hidden');
+            
+            $.ajax({
+                url: '/dump_data',
+                method: 'POST',
+                data: {
+                    task_id: currentTaskId,
+                    db_name: currentDb,
+                    table_name: currentTable,
+                    'columns[]': selectedColumns
+                },
+                success: function(data) {
+                    showDumpData(data.data);
+                },
+                error: function() {
+                    showError('Veri alınamadı');
+                    showColumns();
+                }
+            });
+        }
+        
+        function showDumpData(data) {
+            const html = `
+                <h3>Veri Dökümü: ${currentTable}</h3>
+                <div class="dump-output">${data}</div>
+                <div class="action-buttons">
+                    <button class="btn btn-secondary" onclick="downloadData()">💾 İndir</button>
+                    <button class="btn btn-outline" onclick="copyDumpData()">📋 Kopyala</button>
+                </div>
+            `;
+            
+            $('#dataDisplay').html(html);
+        }
+        
+        function updateBreadcrumb(items) {
+            let html = '';
+            items.forEach((item, index) => {
+                if (index > 0) html += ' <span>></span> ';
+                if (index === 0) {
+                    html += `<a href="#" onclick="showDatabases()">${item}</a>`;
+                } else {
+                    html += `<span>${item}</span>`;
+                }
+            });
+            $('#breadcrumb').html(html);
+        }
+        
+        function showDatabases() {
+            $('#databasesList').removeClass('hidden');
+            $('#tablesList').addClass('hidden');
+            $('#columnsList').addClass('hidden');
+            $('#dataDisplay').addClass('hidden');
+            updateBreadcrumb(['Veritabanları']);
+        }
+        
+        function showTab(tabName) {
+            $('.tab-button').removeClass('active');
+            $('.tab-content').removeClass('active');
+            
+            $(`button[onclick="showTab('${tabName}')"]`).addClass('active');
+            $(`#${tabName}Tab`).addClass('active');
+        }
+        
+        function goBack() {
+            $('#resultsContainer').hide();
+            $('#mainForm').show();
+            
+            if (statusInterval) {
+                clearInterval(statusInterval);
+            }
+            
+            currentTaskId = null;
+            currentDb = null;
+            currentTable = null;
+        }
+        
+        function refreshStatus() {
+            if (currentTaskId) {
+                $.get('/task_status/' + currentTaskId, function(data) {
+                    updateProgress(data);
+                    updateOutput(data.output);
+                });
+            }
+        }
+        
+        function addParam(param) {
+            const currentParams = $('#additional_params').val();
+            if (!currentParams.includes(param)) {
+                const newParams = currentParams ? currentParams + ' ' + param : param;
+                $('#additional_params').val(newParams);
+            }
+        }
+        
+        function clearUrl() {
+            $('#target_url').val('');
+        }
+        
+        function clearParams() {
+            $('#additional_params').val('');
+        }
+        
+        function clearOutput() {
+            $('#terminalOutput').text('');
+        }
+        
+        function copyOutput() {
+            const output = $('#terminalOutput').text();
+            navigator.clipboard.writeText(output).then(function() {
+                showSuccess('Çıktı kopyalandı');
+            });
+        }
+        
+        function selectAllColumns() {
+            $('#columnsList input[type="checkbox"]').prop('checked', true);
+        }
+        
+        function downloadData() {
+            if (currentTaskId && currentDb && currentTable) {
+                window.open(`/download_result/${currentTaskId}/${currentDb}/${currentTable}`, '_blank');
+            }
+        }
+        
+        function copyDumpData() {
+            const data = $('.dump-output').text();
+            navigator.clipboard.writeText(data).then(function() {
+                showSuccess('Veri kopyalandı');
+            });
+        }
+        
+        function showError(message) {
+            const errorHtml = `<div class="error-message">${message}</div>`;
+            $('body').prepend(errorHtml);
+            setTimeout(() => $('.error-message').remove(), 5000);
+        }
+        
+        function showSuccess(message) {
+            const successHtml = `<div class="success-message">${message}</div>`;
+            $('body').prepend(successHtml);
+            setTimeout(() => $('.success-message').remove(), 3000);
+        }
+        
+        function showHistory() {
+            showError('Tarama geçmişi özelliği yakında eklenecek');
+        }
+        
+        function toggleTheme() {
+            showError('Tema değiştirme özelliği yakında eklenecek');
+        }
+    </script>
+</body>
+</html>

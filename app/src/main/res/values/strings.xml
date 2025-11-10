@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SQLMap GUI</string>
+    <string name="app_subtitle">Android SQL Injection Test Tool</string>
+    <string name="version_info">v1.0 - Chaquopy Edition</string>
+    <string name="loading">Yükleniyor...</string>
+</resources>
