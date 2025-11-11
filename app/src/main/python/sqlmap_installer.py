@@ -23,6 +23,7 @@ class SQLMapInstaller:
     def install_all_methods(self):
         """Try all installation methods until one succeeds"""
         methods = [
+            ("Method 0: From Assets (Offline)", self.install_from_assets),
             ("Method 1: Direct GitHub ZIP", self.install_from_github_zip),
             ("Method 2: Alternative GitHub URL", self.install_from_codeload),
             ("Method 3: Git Clone", self.install_from_git),
