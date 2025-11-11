@@ -20,7 +20,27 @@ class GitHubManager:
         self.github_api_base = "https://api.github.com"
         self.download_base = "https://github.com"
         self.local_sqlmap_path = None
-        self.version_file = "sqlmap_version.json"
+        
+        # Get writable directory for Android
+        self.work_dir = self._get_writable_directory()
+        self.version_file = os.path.join(self.work_dir, "sqlmap_version.json")
+        
+        logger.info(f"Work directory: {self.work_dir}")
+    
+    def _get_writable_directory(self):
+        """Get writable directory based on platform"""
+        try:
+            # Try Android Chaquopy
+            from com.chaquo.python import Python
+            python_platform = Python.getPlatform()
+            files_dir = python_platform.getApplication().getFilesDir().getPath()
+            logger.info(f"✅ Android files directory: {files_dir}")
+            return files_dir
+        except ImportError:
+            # Not on Android, use current directory
+            current_dir = os.getcwd()
+            logger.info(f"ℹ️ Using current directory: {current_dir}")
+            return current_dir
         
     def check_for_updates(self):
         """Check if SQLMap updates are available"""
