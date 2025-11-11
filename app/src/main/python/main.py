@@ -13,6 +13,7 @@ from datetime import datetime
 from sqlmap_wrapper import SQLMapWrapper
 from test_sqlmap_methods import SQLMapTester
 from sqlmap_installer import SQLMapInstaller
+from sqlmap_android_runner import SQLMapAndroidRunner
 
 # Configure logging
 logging.basicConfig(level=logging.DEBUG)
