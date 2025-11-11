@@ -40,6 +40,7 @@ class SQLMapTester:
             ("method_12", "Java Runtime.exec", self._test_java_runtime_exec),
             ("method_13", "Direct Import (importlib)", self._test_direct_import),
             ("method_14", "Portable Launcher (exec)", self._test_portable_launcher),
+            ("method_15", "API Server Mode (NO ARGPARSE!)", self._test_api_server),
         ]
         
         results = {}
