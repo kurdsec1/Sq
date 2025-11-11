@@ -53,6 +53,35 @@ def test_page():
     """Render the test menu page"""
     return render_template('test_menu.html')
 
+@app.route('/download')
+def download_page():
+    """Render the download page"""
+    return render_template('download.html')
+
+@app.route('/download_zip')
+def download_zip():
+    """Download the project as ZIP"""
+    try:
+        zip_path = '/app/SQLMap-Test-Menu-v3.zip'
+        if os.path.exists(zip_path):
+            return send_file(
+                zip_path,
+                as_attachment=True,
+                download_name='SQLMap-Test-Menu-v3.zip',
+                mimetype='application/zip'
+            )
+        else:
+            return jsonify({
+                'status': 'error',
+                'message': 'ZIP dosyası bulunamadı'
+            }), 404
+    except Exception as e:
+        logger.error(f"Download error: {e}")
+        return jsonify({
+            'status': 'error',
+            'message': str(e)
+        }), 500
+
 @app.route('/run_sqlmap', methods=['POST'])
 def run_sqlmap():
     """Start a new SQLMap scan with the provided parameters"""
