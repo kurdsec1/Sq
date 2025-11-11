@@ -19,6 +19,18 @@ class SQLMapInstaller:
     def __init__(self):
         self.sqlmap_dir = "sqlmap"
         self.sqlmap_script = os.path.join(self.sqlmap_dir, "sqlmap.py")
+        self.assets_sqlmap = None
+        
+        # Try to get Android assets path
+        try:
+            from com.chaquo.python import Python
+            python_platform = Python.getPlatform()
+            assets_dir = python_platform.getApplication().getAssets()
+            self.has_android_assets = True
+            logger.info("✅ Android assets available")
+        except:
+            self.has_android_assets = False
+            logger.info("ℹ️ Not running on Android or assets not available")
         
     def install_all_methods(self):
         """Try all installation methods until one succeeds"""
