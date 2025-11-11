@@ -869,6 +869,54 @@ except ImportError as e:
                 'execution_time': time.time() - start_time
             }
     
+    def _test_direct_import(self, test_url):
+        """Test Method 13: Direct Import using importlib (NO subprocess)"""
+        start_time = time.time()
+        
+        try:
+            logger.info("Testing Direct Import method...")
+            
+            from sqlmap_direct import get_sqlmap_direct
+            
+            sqlmap_direct = get_sqlmap_direct()
+            
+            if not sqlmap_direct.is_available():
+                return {
+                    'status': 'error',
+                    'error': 'SQLMap not available. Build APK with SQLMap in assets.',
+                    'execution_time': time.time() - start_time
+                }
+            
+            result = sqlmap_direct.run(['-u', test_url, '--batch', '--dbs', '--threads=1'])
+            
+            execution_time = time.time() - start_time
+            
+            output = '\n'.join(result.get('output', [])[:100])
+            
+            if result['status'] == 'completed':
+                return {
+                    'status': 'success',
+                    'output': output,
+                    'command': 'importlib.util.spec_from_file_location',
+                    'execution_time': execution_time,
+                    'note': 'Direct import - NO subprocess - Best for Android!'
+                }
+            else:
+                return {
+                    'status': 'failed',
+                    'error': result.get('error', 'Unknown error'),
+                    'output': output,
+                    'command': 'Direct import',
+                    'execution_time': execution_time
+                }
+                
+        except Exception as e:
+            return {
+                'status': 'error',
+                'error': str(e),
+                'execution_time': time.time() - start_time
+            }
+    
     def _test_simple_sql(self, test_url):
         """Test Method 9: Simple SQL injection test without SQLMap"""
         start_time = time.time()
