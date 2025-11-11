@@ -402,23 +402,24 @@ class SQLiScanner:
                 response = self.session.get(test_url, timeout=self.timeout)
                 
                 if response.status_code == 200:
-                    # Remove HTML tags and extract
-                    text = re.sub(r'<[^>]+>', ' ', response.text)
-                    db_matches = re.findall(r'\b([a-zA-Z][a-zA-Z0-9_]{2,64})\b', text)
-                    
-                    common = ['information_schema', 'mysql', 'performance_schema', 'sys', 'test', 'phpmyadmin', 
-                             'doctype', 'html', 'head', 'body', 'meta', 'charset', 'utf', 'title', 'script', 'style']
-                    seen = set()
-                    
-                    for match in db_matches:
-                        if match.lower() not in common and match not in seen:
-                            databases.append(match)
-                            seen.add(match)
-                            if len(databases) >= 10:
-                                break
-                    
-                    if databases:
-                        break
+                    # Look for our separator
+                    if '|||' in response.text:
+                        # Find the concatenated databases
+                        parts = response.text.split('|||')
+                        common = ['information_schema', 'mysql', 'performance_schema', 'sys', 'test', 'phpmyadmin']
+                        
+                        for part in parts:
+                            # Clean and extract database name
+                            clean = re.sub(r'<[^>]+>', '', part)
+                            db_match = re.search(r'\b([a-zA-Z][a-zA-Z0-9_]{2,64})\b', clean)
+                            if db_match:
+                                db_name = db_match.group(1)
+                                if db_name.lower() not in common and db_name not in databases:
+                                    databases.append(db_name)
+                        
+                        if databases:
+                            logger.info(f"    [+] Extracted {len(databases)} databases using GROUP_CONCAT")
+                            break
             
             return databases
         except Exception as e:
