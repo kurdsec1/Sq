@@ -225,6 +225,25 @@
                 html += '</div>';
             }
             
+            if (result.columns && result.columns.length > 0) {
+                html += '<div class="data-list"><h3>📊 Bulunan Kolonlar:</h3>';
+                result.columns.forEach(col => html += `<div class="data-item">${col}</div>`);
+                html += '</div>';
+            }
+            
+            if (result.data && result.data.length > 0) {
+                html += '<div class="data-list" style="background: #fff3cd; border-left: 4px solid #ff4757;"><h3>🔥 ÇEKILEN VERİLER (İLK 10 SATIR):</h3>';
+                result.data.forEach((row, idx) => {
+                    html += `<div class="data-item" style="background: white; margin: 10px 0; padding: 12px; border-radius: 6px; border-left: 3px solid #ff4757;">`;
+                    html += `<strong>Satır ${idx + 1}:</strong><br>`;
+                    for (const [key, value] of Object.entries(row)) {
+                        html += `<span style="color: #666;"><strong>${key}:</strong> ${value}</span><br>`;
+                    }
+                    html += '</div>';
+                });
+                html += '</div>';
+            }
+            
             content.innerHTML = html;
         }
         
