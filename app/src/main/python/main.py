@@ -546,6 +546,8 @@ def install_sqlmap():
             # Try all methods
             logger.info("🔄 Trying all installation methods...")
             result = installer.install_all_methods()
+        elif method == 'assets':
+            result = installer.install_from_assets()
         elif method == 'github_zip':
             result = installer.install_from_github_zip()
         elif method == 'codeload':
