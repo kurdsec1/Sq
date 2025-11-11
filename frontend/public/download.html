@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQLMap Android - Download</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .content {
+            padding: 40px;
+        }
+        
+        .download-section {
+            text-align: center;
+            margin: 30px 0;
+        }
+        
+        .download-btn {
+            display: inline-block;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 50px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-size: 1.3em;
+            font-weight: bold;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+            transition: all 0.3s;
+            margin: 10px;
+        }
+        
+        .download-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(102, 126, 234, 0.6);
+        }
+        
+        .download-btn.secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            box-shadow: 0 10px 30px rgba(245, 87, 108, 0.4);
+        }
+        
+        .download-btn.secondary:hover {
+            box-shadow: 0 15px 40px rgba(245, 87, 108, 0.6);
+        }
+        
+        .features {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+        
+        .feature {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            text-align: center;
+        }
+        
+        .feature-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+        
+        .feature h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+        
+        .feature p {
+            color: #666;
+            line-height: 1.6;
+        }
+        
+        .info-box {
+            background: #e8f4f8;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+        
+        .info-box h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .info-box ul {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .info-box li {
+            padding: 8px 0;
+            padding-left: 25px;
+            position: relative;
+        }
+        
+        .info-box li::before {
+            content: '✓';
+            position: absolute;
+            left: 0;
+            color: #667eea;
+            font-weight: bold;
+        }
+        
+        .version {
+            text-align: center;
+            color: #999;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+        
+        .links {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .link {
+            color: #667eea;
+            text-decoration: none;
+            padding: 10px 20px;
+            border: 2px solid #667eea;
+            border-radius: 25px;
+            transition: all 0.3s;
+        }
+        
+        .link:hover {
+            background: #667eea;
+            color: white;
+        }
+        
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .download-btn {
+                padding: 15px 30px;
+                font-size: 1.1em;
+            }
+            
+            .features {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧪 SQLMap Android Test Suite</h1>
+            <p>13 farklı yöntemle SQLMap testi - Android Chaquopy optimizasyonlu</p>
+        </div>
+        
+        <div class="content">
+            <div class="download-section">
+                <h2 style="margin-bottom: 20px; color: #333;">📦 Projeyi İndir</h2>
+                <a href="http://localhost:5000/download_zip" class="download-btn" download>
+                    ⬇️ ZIP İndir (1.6 MB)
+                </a>
+                <br>
+                <a href="http://localhost:5000/test" class="download-btn secondary">
+                    🧪 Test Arayüzü
+                </a>
+            </div>
+            
+            <div class="info-box">
+                <h3>✨ Özellikler</h3>
+                <ul>
+                    <li>13 farklı SQLMap çalıştırma yöntemi</li>
+                    <li>Method 13: Direct Import (subprocess YOK!)</li>
+                    <li>Build-time otomatik SQLMap indirme</li>
+                    <li>Assets'ten otomatik kopyalama</li>
+                    <li>Modern web test arayüzü</li>
+                    <li>Android Chaquopy optimize</li>
+                </ul>
+            </div>
+            
+            <div class="features">
+                <div class="feature">
+                    <div class="feature-icon">🚀</div>
+                    <h3>Kolay Kurulum</h3>
+                    <p>Tek komutla build: ./gradlew assembleDebug</p>
+                </div>
+                
+                <div class="feature">
+                    <div class="feature-icon">⚡</div>
+                    <h3>Otomatik SQLMap</h3>
+                    <p>Build sırasında GitHub'dan otomatik indirilir</p>
+                </div>
+                
+                <div class="feature">
+                    <div class="feature-icon">✅</div>
+                    <h3>subprocess YOK</h3>
+                    <p>importlib ile direkt Python execution</p>
+                </div>
+            </div>
+            
+            <div class="info-box" style="background: #fff3cd; border-color: #ffc107;">
+                <h3 style="color: #856404;">🎯 Hızlı Başlangıç</h3>
+                <ul style="color: #856404;">
+                    <li>ZIP'i indirin ve çıkartın</li>
+                    <li>./gradlew clean assembleDebug</li>
+                    <li>adb install app/build/outputs/apk/debug/app-debug.apk</li>
+                    <li>http://localhost:5000/test ile test edin</li>
+                </ul>
+            </div>
+            
+            <div class="links">
+                <a href="http://localhost:5000/test" class="link">🧪 Test Menüsü</a>
+                <a href="https://github.com/sqlmapproject/sqlmap" class="link" target="_blank">📚 SQLMap GitHub</a>
+            </div>
+            
+            <div class="version">
+                <strong>Version:</strong> FINAL SOLUTION<br>
+                <strong>Date:</strong> November 11, 2025<br>
+                <strong>Size:</strong> 1.6 MB<br>
+                <br>
+                <small>Includes: 13 test methods, auto-download, direct import</small>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Auto-redirect to backend download if on preview domain
+        if (window.location.hostname.includes('emergentagent.com')) {
+            // Update download links to use preview URL
+            document.querySelectorAll('a[href*="localhost:5000"]').forEach(link => {
+                const path = link.getAttribute('href').replace('http://localhost:5000', '');
+                link.setAttribute('href', path);
+            });
+        }
+    </script>
+</body>
+</html>
