@@ -359,6 +359,30 @@
     </div>
     
     <script>
+        // API Status
+        async function checkAPIStatus() {
+            const statusDiv = document.getElementById('apiStatus');
+            const statusIndicator = statusDiv.querySelector('.status-indicator');
+            const statusText = statusDiv.querySelector('p');
+            const urlText = document.getElementById('apiUrl');
+            
+            try {
+                const response = await fetch('/api/diagnostics/summary');
+                
+                if (response.ok) {
+                    statusIndicator.className = 'status-indicator status-online';
+                    statusText.innerHTML = '<span class="status-indicator status-online"></span> Backend: ✅ Online';
+                    urlText.textContent = window.location.origin + '/api/';
+                } else {
+                    throw new Error('Backend not responding');
+                }
+            } catch (error) {
+                statusIndicator.className = 'status-indicator status-offline';
+                statusText.innerHTML = '<span class="status-indicator status-offline"></span> Backend: ❌ Offline';
+                urlText.textContent = 'Please start backend: python main.py';
+            }
+        }
+        
         // Check if ZIP file exists
         async function checkZipAvailability() {
             try {
