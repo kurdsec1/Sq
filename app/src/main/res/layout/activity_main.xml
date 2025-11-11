@@ -1,56 +1,120 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout 
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:background="#1a1a1a"
-    android:padding="20dp">
+    android:background="@drawable/gradient_background"
+    tools:context=".activity.MainActivity">
 
+    <!-- Logo/Icon -->
+    <ImageView
+        android:id="@+id/iv_logo"
+        android:layout_width="120dp"
+        android:layout_height="120dp"
+        android:src="@drawable/ic_scanner"
+        android:contentDescription="Scanner Icon"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_marginTop="80dp"/>
+
+    <!-- Title -->
     <TextView
-        android:layout_width="match_parent"
+        android:id="@+id/tv_title"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="SQLMap GUI Pro"
-        android:textSize="32sp"
-        android:textColor="#FFC107"
+        android:text="SQL Injection Tester"
+        android:textSize="28sp"
         android:textStyle="bold"
-        android:gravity="center"
-        android:layout_marginBottom="40dp" />
+        android:textColor="@android:color/white"
+        app:layout_constraintTop_toBottomOf="@id/iv_logo"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_marginTop="24dp"/>
 
+    <!-- Subtitle -->
     <TextView
-        android:layout_width="match_parent"
+        android:id="@+id/tv_subtitle"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Android tabanlı SQL injection test aracı"
+        android:text="Basit ve Güçlü Test Aracı"
         android:textSize="16sp"
-        android:textColor="#f0f0f0"
-        android:gravity="center"
-        android:layout_marginBottom="60dp" />
+        android:textColor="#E0FFFFFF"
+        app:layout_constraintTop_toBottomOf="@id/tv_title"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_marginTop="8dp"/>
 
+    <!-- Main Card -->
+    <androidx.cardview.widget.CardView
+        android:id="@+id/card_main"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="32dp"
+        android:layout_marginEnd="32dp"
+        android:layout_marginTop="48dp"
+        app:cardCornerRadius="20dp"
+        app:cardElevation="8dp"
+        app:layout_constraintTop_toBottomOf="@id/tv_subtitle"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="✨ Özellikler"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:textColor="#333333"
+                android:layout_marginBottom="16dp"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="✅ Boolean-based Injection\n✅ Error-based Injection\n✅ Union-based Injection\n✅ Database Extraction\n✅ Tablo Listeleme"
+                android:textSize="14sp"
+                android:textColor="#666666"
+                android:lineSpacingExtra="4dp"/>
+
+        </LinearLayout>
+
+    </androidx.cardview.widget.CardView>
+
+    <!-- Start Button -->
     <Button
-        android:id="@+id/btn_sqlmap_gui"
-        android:layout_width="match_parent"
+        android:id="@+id/btn_start_scanner"
+        android:layout_width="0dp"
         android:layout_height="60dp"
-        android:text="SQLMap GUI Başlat"
+        android:text="🚀 Tarayıcıyı Başlat"
         android:textSize="18sp"
-        android:textColor="#ffffff"
-        android:background="@drawable/button_primary"
-        android:layout_marginBottom="20dp" />
+        android:textStyle="bold"
+        android:textColor="@android:color/white"
+        android:background="@drawable/button_gradient"
+        android:layout_marginStart="32dp"
+        android:layout_marginEnd="32dp"
+        android:layout_marginTop="32dp"
+        app:layout_constraintTop_toBottomOf="@id/card_main"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"/>
 
+    <!-- Footer -->
     <TextView
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="⚠️ Bu araç sadece eğitim amaçlıdır"
-        android:textSize="14sp"
-        android:textColor="#888888"
-        android:gravity="center"
-        android:layout_marginTop="40dp" />
+        android:text="v1.0 - Basit SQL Injection Tester"
+        android:textSize="12sp"
+        android:textColor="#B0FFFFFF"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        android:layout_marginBottom="24dp"/>
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Sadece kendi sistemlerinizde test edin"
-        android:textSize="14sp"
-        android:textColor="#888888"
-        android:gravity="center"
-        android:layout_marginTop="10dp" />
-
-</LinearLayout>
+</androidx.constraintlayout.widget.ConstraintLayout>
