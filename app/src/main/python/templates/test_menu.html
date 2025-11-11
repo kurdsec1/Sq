@@ -358,31 +358,64 @@
             }
         }
         
-        async function installSqlMap() {
+        async function installSqlMap(method = 'all') {
             const statusDiv = document.getElementById('sqlmapStatus');
             statusDiv.style.display = 'block';
             statusDiv.style.background = 'rgba(0, 255, 136, 0.1)';
             statusDiv.style.border = '1px solid #00ff88';
-            statusDiv.innerHTML = '<h3 style="color: #00ff88;">⏳ SQLMap İndiriliyor...</h3><p>Lütfen bekleyin...</p>';
+            
+            let methodName = method;
+            if (method === 'all') methodName = 'Tüm yöntemler';
+            else if (method === 'github_zip') methodName = 'GitHub ZIP';
+            else if (method === 'codeload') methodName = 'Codeload';
+            else if (method === 'git') methodName = 'Git Clone';
+            else if (method === 'api') methodName = 'GitHub API';
+            else if (method === 'stub') methodName = 'Test Stub';
+            
+            statusDiv.innerHTML = `<h3 style="color: #00ff88;">⏳ SQLMap İndiriliyor...</h3><p>Yöntem: ${methodName}</p><p>Lütfen bekleyin...</p>`;
             
             try {
+                const formData = new FormData();
+                formData.append('method', method);
+                
                 const response = await fetch('/install_sqlmap', {
-                    method: 'POST'
+                    method: 'POST',
+                    body: formData
                 });
                 const data = await response.json();
                 
                 if (data.status === 'success') {
+                    let warningHtml = '';
+                    if (data.warning) {
+                        warningHtml = `<p style="color: #ffaa00;"><strong>⚠️ Uyarı:</strong> ${data.warning}</p>`;
+                    }
+                    
                     statusDiv.innerHTML = `
                         <h3 style="color: #00ff88;">✅ SQLMap Kuruldu!</h3>
+                        <p><strong>Yöntem:</strong> ${data.message}</p>
                         <p><strong>Yol:</strong> ${data.path}</p>
                         <p><strong>Versiyon:</strong> ${data.version}</p>
+                        ${warningHtml}
                     `;
                 } else {
                     statusDiv.style.background = 'rgba(255, 68, 68, 0.1)';
                     statusDiv.style.border = '1px solid #ff4444';
+                    
+                    let attemptsHtml = '';
+                    if (data.attempts && data.attempts.length > 0) {
+                        attemptsHtml = '<div style="margin-top: 10px;"><strong>Denenen yöntemler:</strong><ul>';
+                        for (const attempt of data.attempts) {
+                            const icon = attempt.success ? '✅' : '❌';
+                            attemptsHtml += `<li>${icon} ${attempt.method}: ${attempt.message}</li>`;
+                        }
+                        attemptsHtml += '</ul></div>';
+                    }
+                    
                     statusDiv.innerHTML = `
                         <h3 style="color: #ff4444;">❌ Kurulum Başarısız</h3>
                         <p>${data.message}</p>
+                        ${attemptsHtml}
+                        <p style="margin-top: 10px;"><strong>Öneri:</strong> Farklı bir kurulum yöntemi deneyin veya internet bağlantınızı kontrol edin.</p>
                     `;
                 }
             } catch (error) {
