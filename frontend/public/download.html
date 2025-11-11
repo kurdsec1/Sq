@@ -403,12 +403,26 @@
         }
         
         // Run on page load
+        checkAPIStatus();
         checkZipAvailability();
+        
+        // Recheck every 10 seconds
+        setInterval(checkAPIStatus, 10000);
         
         // Add click tracking
         document.querySelectorAll('.download-btn').forEach(btn => {
-            btn.addEventListener('click', function() {
+            btn.addEventListener('click', function(e) {
                 console.log('Download clicked:', this.href);
+                
+                // Show loading state
+                const originalText = this.innerHTML;
+                this.innerHTML = '⏳ İndiriliyor...';
+                this.style.pointerEvents = 'none';
+                
+                setTimeout(() => {
+                    this.innerHTML = originalText;
+                    this.style.pointerEvents = 'auto';
+                }, 3000);
             });
         });
     </script>
