@@ -274,14 +274,34 @@
     </div>
     
     <script>
-        // Auto-redirect to backend download if on preview domain
-        if (window.location.hostname.includes('emergentagent.com')) {
-            // Update download links to use preview URL
-            document.querySelectorAll('a[href*="localhost:5000"]').forEach(link => {
-                const path = link.getAttribute('href').replace('http://localhost:5000', '');
-                link.setAttribute('href', path);
-            });
+        // Check if ZIP file exists
+        async function checkZipAvailability() {
+            try {
+                const response = await fetch('/api/download_zip', { method: 'HEAD' });
+                const downloadBtn = document.querySelector('a[href="/api/download_zip"]');
+                
+                if (!response.ok) {
+                    downloadBtn.style.background = 'linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%)';
+                    downloadBtn.innerHTML = '⚠️ ZIP Hazırlanıyor...';
+                    downloadBtn.onclick = (e) => {
+                        e.preventDefault();
+                        alert('ZIP dosyası henüz hazır değil. Lütfen backend sunucusunun çalıştığından emin olun.');
+                    };
+                }
+            } catch (error) {
+                console.warn('ZIP check failed:', error);
+            }
         }
+        
+        // Run on page load
+        checkZipAvailability();
+        
+        // Add click tracking
+        document.querySelectorAll('.download-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                console.log('Download clicked:', this.href);
+            });
+        });
     </script>
 </body>
 </html>
