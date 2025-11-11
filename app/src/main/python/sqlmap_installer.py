@@ -17,9 +17,14 @@ class SQLMapInstaller:
     """Multiple methods to install SQLMap"""
     
     def __init__(self):
-        self.sqlmap_dir = "sqlmap"
+        # Get writable directory first
+        self.work_dir = self._get_writable_directory()
+        self.sqlmap_dir = os.path.join(self.work_dir, "sqlmap")
         self.sqlmap_script = os.path.join(self.sqlmap_dir, "sqlmap.py")
         self.assets_sqlmap = None
+        
+        logger.info(f"📁 Work directory: {self.work_dir}")
+        logger.info(f"📁 SQLMap will be at: {self.sqlmap_dir}")
         
         # Try to get Android assets path
         try:
@@ -31,6 +36,21 @@ class SQLMapInstaller:
         except:
             self.has_android_assets = False
             logger.info("ℹ️ Not running on Android or assets not available")
+    
+    def _get_writable_directory(self):
+        """Get writable directory based on platform"""
+        try:
+            # Try Android Chaquopy
+            from com.chaquo.python import Python
+            python_platform = Python.getPlatform()
+            files_dir = python_platform.getApplication().getFilesDir().getPath()
+            logger.info(f"✅ Android files directory: {files_dir}")
+            return files_dir
+        except ImportError:
+            # Not on Android, use current directory
+            current_dir = os.getcwd()
+            logger.info(f"ℹ️ Using current directory: {current_dir}")
+            return current_dir
         
     def install_all_methods(self):
         """Try all installation methods until one succeeds"""
