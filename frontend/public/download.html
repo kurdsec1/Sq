@@ -271,11 +271,31 @@
             <div class="info-box" style="background: #fff3cd; border-color: #ffc107;">
                 <h3 style="color: #856404;">🎯 Hızlı Başlangıç</h3>
                 <ul style="color: #856404;">
-                    <li>ZIP'i indirin ve çıkartın</li>
-                    <li>./gradlew clean assembleDebug</li>
-                    <li>adb install app/build/outputs/apk/debug/app-debug.apk</li>
-                    <li>http://localhost:5000/test ile test edin</li>
+                    <li>⬇️ ZIP'i indirin ve çıkartın</li>
+                    <li>🔨 ./gradlew clean assembleDebug (SQLMap otomatik indirilir)</li>
+                    <li>📱 adb install app/build/outputs/apk/debug/app-debug.apk</li>
+                    <li>🔬 /api/diagnostics - Sistem analizi</li>
+                    <li>🧪 /api/test - 14 yöntemle test</li>
+                    <li>🎯 Önerilen yöntemi kullanın</li>
                 </ul>
+            </div>
+            
+            <div class="info-box" style="background: #e7f3ff; border-color: #2196F3;">
+                <h3 style="color: #1565C0;">🆕 Yeni: Diagnostics API</h3>
+                <p style="color: #1565C0; margin-bottom: 10px;">
+                    Sistem bilgilerinizi otomatik analiz edin:
+                </p>
+                <ul style="color: #1565C0;">
+                    <li>Python versiyonu ve implementation</li>
+                    <li>Android versiyonu ve cihaz bilgileri</li>
+                    <li>SQLMap lokasyonu ve versiyonu</li>
+                    <li>Kullanılabilir execution methods</li>
+                    <li>Sisteminiz için önerilen yöntem</li>
+                </ul>
+                <div style="margin-top: 15px; padding: 10px; background: rgba(33, 150, 243, 0.1); border-radius: 5px;">
+                    <code style="color: #1565C0;">GET /api/diagnostics</code> - Tam rapor<br>
+                    <code style="color: #1565C0;">GET /api/diagnostics/summary</code> - Özet
+                </div>
             </div>
             
             <div class="links">
