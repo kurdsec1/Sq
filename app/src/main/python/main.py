@@ -536,21 +536,53 @@ def check_sqlmap():
 
 @app.route('/install_sqlmap', methods=['POST'])
 def install_sqlmap():
-    """Manually trigger SQLMap installation"""
+    """Manually trigger SQLMap installation with multiple methods"""
     try:
-        if sqlmap.ensure_installed():
-            status = sqlmap.get_status()
+        method = request.form.get('method', 'all')
+        
+        installer = SQLMapInstaller()
+        
+        if method == 'all':
+            # Try all methods
+            logger.info("🔄 Trying all installation methods...")
+            result = installer.install_all_methods()
+        elif method == 'github_zip':
+            result = installer.install_from_github_zip()
+        elif method == 'codeload':
+            result = installer.install_from_codeload()
+        elif method == 'git':
+            result = installer.install_from_git()
+        elif method == 'api':
+            result = installer.install_from_github_api()
+        elif method == 'stub':
+            result = installer.create_minimal_sqlmap()
+        else:
+            return jsonify({
+                'status': 'error',
+                'message': f'Unknown method: {method}'
+            }), 400
+        
+        if result.get('status') == 'success':
+            # Update wrapper
+            sqlmap.sqlmap_path = result.get('path')
+            sqlmap.is_ready = True
+            
             return jsonify({
                 'status': 'success',
-                'message': 'SQLMap kuruldu!',
-                **status
+                'message': result.get('message', 'SQLMap kuruldu!'),
+                'path': result.get('path'),
+                'version': 'master',
+                'warning': result.get('warning', '')
             })
         else:
             return jsonify({
                 'status': 'error',
-                'message': 'SQLMap indirilemedi'
+                'message': result.get('message', 'SQLMap indirilemedi'),
+                'attempts': result.get('attempts', [])
             }), 500
+            
     except Exception as e:
+        logger.error(f"Installation error: {e}", exc_info=True)
         return jsonify({
             'status': 'error',
             'message': str(e)
