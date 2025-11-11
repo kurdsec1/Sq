@@ -74,8 +74,13 @@ class SQLMapDirect:
             target_dir = os.path.join(files_dir, "sqlmap")
             os.makedirs(target_dir, exist_ok=True)
             
+            # Track copied files
+            copied_files = 0
+            total_bytes = 0
+            
             # Recursive copy helper
             def copy_recursive(asset_path, target_path):
+                nonlocal copied_files, total_bytes
                 try:
                     # List items
                     items = assets.list(asset_path)
@@ -87,12 +92,22 @@ class SQLMapDirect:
                         # Create directories
                         os.makedirs(os.path.dirname(target_path), exist_ok=True)
                         
-                        # Copy file
+                        # Copy file in chunks (CRITICAL FIX)
                         with open(target_path, 'wb') as f:
-                            buffer = input_stream.read()
-                            f.write(buffer)
+                            chunk_size = 8192  # 8KB chunks
+                            while True:
+                                chunk = input_stream.read(chunk_size)
+                                if not chunk or len(chunk) == 0:
+                                    break
+                                f.write(chunk)
+                                total_bytes += len(chunk)
                         
                         input_stream.close()
+                        copied_files += 1
+                        
+                        # Log progress every 100 files
+                        if copied_files % 100 == 0:
+                            logger.info(f"Copied {copied_files} files, {total_bytes / 1024 / 1024:.2f} MB")
                     else:
                         # This is a directory
                         os.makedirs(target_path, exist_ok=True)
@@ -107,7 +122,7 @@ class SQLMapDirect:
             # Start copying
             copy_recursive("sqlmap", target_dir)
             
-            logger.info("✅ SQLMap copied successfully")
+            logger.info(f"✅ SQLMap copied successfully: {copied_files} files, {total_bytes / 1024 / 1024:.2f} MB")
             return True
             
         except Exception as e:
