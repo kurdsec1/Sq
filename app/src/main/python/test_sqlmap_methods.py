@@ -34,6 +34,7 @@ class SQLMapTester:
             ("method_7", "Android Chaquopy specific", self._test_android_chaquopy),
             ("method_8", "Communicate method", self._test_communicate),
             ("method_9", "Simple SQL test (no SQLMap)", self._test_simple_sql),
+            ("method_10", "Android Native Python API", self._test_android_native),
         ]
         
         results = {}
