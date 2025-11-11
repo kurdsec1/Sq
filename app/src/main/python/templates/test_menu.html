@@ -319,6 +319,132 @@
     <script>
         let testRunning = false;
         
+        async function checkSqlMapStatus() {
+            try {
+                const response = await fetch('/check_sqlmap');
+                const data = await response.json();
+                
+                const statusDiv = document.getElementById('sqlmapStatus');
+                statusDiv.style.display = 'block';
+                
+                if (data.installed) {
+                    statusDiv.style.background = 'rgba(0, 255, 136, 0.1)';
+                    statusDiv.style.border = '1px solid #00ff88';
+                    statusDiv.innerHTML = `
+                        <h3 style="color: #00ff88;">✅ SQLMap Kurulu</h3>
+                        <p><strong>Yol:</strong> ${data.path}</p>
+                        <p><strong>Versiyon:</strong> ${data.version}</p>
+                    `;
+                } else {
+                    statusDiv.style.background = 'rgba(255, 68, 68, 0.1)';
+                    statusDiv.style.border = '1px solid #ff4444';
+                    statusDiv.innerHTML = `
+                        <h3 style="color: #ff4444;">❌ SQLMap Kurulu Değil</h3>
+                        <p>Lütfen "SQLMap Kur/Güncelle" butonuna tıklayın</p>
+                    `;
+                }
+            } catch (error) {
+                alert('Hata: ' + error.message);
+            }
+        }
+        
+        async function installSqlMap() {
+            const statusDiv = document.getElementById('sqlmapStatus');
+            statusDiv.style.display = 'block';
+            statusDiv.style.background = 'rgba(0, 255, 136, 0.1)';
+            statusDiv.style.border = '1px solid #00ff88';
+            statusDiv.innerHTML = '<h3 style="color: #00ff88;">⏳ SQLMap İndiriliyor...</h3><p>Lütfen bekleyin...</p>';
+            
+            try {
+                const response = await fetch('/install_sqlmap', {
+                    method: 'POST'
+                });
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    statusDiv.innerHTML = `
+                        <h3 style="color: #00ff88;">✅ SQLMap Kuruldu!</h3>
+                        <p><strong>Yol:</strong> ${data.path}</p>
+                        <p><strong>Versiyon:</strong> ${data.version}</p>
+                    `;
+                } else {
+                    statusDiv.style.background = 'rgba(255, 68, 68, 0.1)';
+                    statusDiv.style.border = '1px solid #ff4444';
+                    statusDiv.innerHTML = `
+                        <h3 style="color: #ff4444;">❌ Kurulum Başarısız</h3>
+                        <p>${data.message}</p>
+                    `;
+                }
+            } catch (error) {
+                statusDiv.style.background = 'rgba(255, 68, 68, 0.1)';
+                statusDiv.style.border = '1px solid #ff4444';
+                statusDiv.innerHTML = `
+                    <h3 style="color: #ff4444;">❌ Hata</h3>
+                    <p>${error.message}</p>
+                `;
+            }
+        }
+        
+        async function testSingleMethod(methodId) {
+            const testUrl = document.getElementById('testUrl').value;
+            
+            if (!testUrl) {
+                alert('Lütfen bir test URL\'si girin!');
+                return;
+            }
+            
+            // Show loading for this specific method
+            alert(`${methodId} testi başlatılıyor...`);
+            
+            try {
+                // Start full test but we'll focus on this method
+                const formData = new FormData();
+                formData.append('test_url', testUrl);
+                
+                const response = await fetch('/test_methods', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'running') {
+                    // Wait a bit then check results for this specific method
+                    setTimeout(() => checkSingleMethodResult(methodId), 5000);
+                }
+            } catch (error) {
+                alert('Hata: ' + error.message);
+            }
+        }
+        
+        async function checkSingleMethodResult(methodId) {
+            try {
+                const response = await fetch(`/test_result/${methodId}`);
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    const method = data.method;
+                    let message = `${method.name}\n\n`;
+                    message += `Durum: ${method.status}\n`;
+                    message += `Süre: ${method.execution_time.toFixed(2)}s\n`;
+                    
+                    if (method.status === 'success') {
+                        message += `\n✅ BAŞARILI!\n`;
+                        message += `Komut: ${method.command}\n`;
+                    } else {
+                        message += `\n❌ BAŞARISIZ\n`;
+                        message += `Hata: ${method.error || 'Bilinmeyen hata'}\n`;
+                    }
+                    
+                    alert(message);
+                } else {
+                    alert('Test henüz tamamlanmadı. Lütfen "Tüm Yöntemleri Test Et" butonuna basın ve bekleyin.');
+                }
+            } catch (error) {
+                alert('Hata: ' + error.message);
+            }
+        }
+        
         async function startTests() {
             const testUrl = document.getElementById('testUrl').value;
             
