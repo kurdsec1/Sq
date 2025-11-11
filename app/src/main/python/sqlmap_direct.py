@@ -270,12 +270,13 @@ class SQLMapDirect:
             except:
                 pass
         
-        # Clean argparse state if possible
+        # CRITICAL: Reset argparse to prevent conflicts
         try:
             import argparse
-            # Reset argparse internal registries
-            if hasattr(argparse, '_registry_get'):
-                argparse._registry_get = {}
+            # Force reload argparse module to reset state
+            if 'argparse' in sys.modules:
+                import importlib
+                importlib.reload(argparse)
         except:
             pass
 
