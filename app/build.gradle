@@ -27,6 +27,7 @@ android {
             pip {
                 install "flask==2.3.0"
                 install "requests==2.31.0"
+                install "werkzeug==2.3.0"
             }
         }
     }
