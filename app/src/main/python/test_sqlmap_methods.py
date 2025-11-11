@@ -37,6 +37,7 @@ class SQLMapTester:
             ("method_10", "Android Native Python API", self._test_android_native),
             ("method_11", "Java ProcessBuilder", self._test_java_processbuilder),
             ("method_12", "Java Runtime.exec", self._test_java_runtime_exec),
+            ("method_13", "Direct Import (importlib)", self._test_direct_import),
         ]
         
         results = {}
