@@ -62,19 +62,21 @@ def download_page():
 def download_zip():
     """Download the project as ZIP"""
     try:
-        zip_path = '/app/SQLMap-Test-Menu-v3.zip'
-        if os.path.exists(zip_path):
-            return send_file(
-                zip_path,
-                as_attachment=True,
-                download_name='SQLMap-Test-Menu-v3.zip',
-                mimetype='application/zip'
-            )
-        else:
-            return jsonify({
-                'status': 'error',
-                'message': 'ZIP dosyası bulunamadı'
-            }), 404
+        # Try v4 first, then v3
+        for version in ['v4', 'v3']:
+            zip_path = f'/app/SQLMap-Test-Menu-{version}.zip'
+            if os.path.exists(zip_path):
+                return send_file(
+                    zip_path,
+                    as_attachment=True,
+                    download_name=f'SQLMap-Test-Menu-{version}.zip',
+                    mimetype='application/zip'
+                )
+        
+        return jsonify({
+            'status': 'error',
+            'message': 'ZIP dosyası bulunamadı'
+        }), 404
     except Exception as e:
         logger.error(f"Download error: {e}")
         return jsonify({
