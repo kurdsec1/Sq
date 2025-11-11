@@ -73,94 +73,113 @@ class GitHubManager:
     def download_sqlmap(self, progress_callback=None):
         """Download and install SQLMap from GitHub"""
         try:
-            # Get latest release download URL
-            url = f"{self.github_api_base}/repos/{self.sqlmap_repo}/releases/latest"
-            response = requests.get(url, timeout=10)
+            logger.info("📥 Starting SQLMap download...")
             
-            if response.status_code != 200:
-                return {
-                    'status': 'error',
-                    'message': f"Failed to get release info: {response.status_code}"
-                }
-            
-            release_info = response.json()
+            # Try direct download first
             download_url = f"{self.download_base}/{self.sqlmap_repo}/archive/refs/heads/master.zip"
+            
+            logger.info(f"Download URL: {download_url}")
             
             if progress_callback:
                 progress_callback(10, "Downloading SQLMap...")
             
-            # Download the ZIP file
-            download_response = requests.get(download_url, stream=True, timeout=30)
-            
-            if download_response.status_code != 200:
-                return {
-                    'status': 'error',
-                    'message': f"Download failed: {download_response.status_code}"
-                }
+            # Download the ZIP file with better error handling
+            try:
+                download_response = requests.get(download_url, stream=True, timeout=60)
+                download_response.raise_for_status()
+            except requests.exceptions.RequestException as e:
+                logger.error(f"Download request failed: {e}")
+                # Try alternative URL
+                download_url = f"https://codeload.github.com/{self.sqlmap_repo}/zip/refs/heads/master"
+                logger.info(f"Trying alternative URL: {download_url}")
+                download_response = requests.get(download_url, stream=True, timeout=60)
+                download_response.raise_for_status()
             
             # Save to temporary file
-            with tempfile.NamedTemporaryFile(delete=False, suffix='.zip') as temp_file:
-                total_size = int(download_response.headers.get('content-length', 0))
-                downloaded = 0
+            temp_zip_path = None
+            try:
+                with tempfile.NamedTemporaryFile(delete=False, suffix='.zip', mode='wb') as temp_file:
+                    total_size = int(download_response.headers.get('content-length', 0))
+                    downloaded = 0
+                    
+                    logger.info(f"Total size: {total_size} bytes")
+                    
+                    for chunk in download_response.iter_content(chunk_size=8192):
+                        if chunk:
+                            temp_file.write(chunk)
+                            downloaded += len(chunk)
+                            
+                            if progress_callback and total_size > 0:
+                                progress = 10 + int((downloaded / total_size) * 60)
+                                if downloaded % 100000 == 0:  # Log every 100KB
+                                    logger.debug(f"Downloaded: {downloaded}/{total_size} bytes")
+                                progress_callback(progress, f"Downloading... {downloaded}/{total_size} bytes")
+                    
+                    temp_zip_path = temp_file.name
                 
-                for chunk in download_response.iter_content(chunk_size=8192):
-                    if chunk:
-                        temp_file.write(chunk)
-                        downloaded += len(chunk)
-                        
-                        if progress_callback and total_size > 0:
-                            progress = 10 + int((downloaded / total_size) * 60)
-                            progress_callback(progress, f"Downloading... {downloaded}/{total_size} bytes")
+                logger.info(f"✅ Download complete: {temp_zip_path}")
                 
-                temp_zip_path = temp_file.name
-            
-            if progress_callback:
-                progress_callback(70, "Extracting SQLMap...")
-            
-            # Extract SQLMap
-            sqlmap_dir = "sqlmap"
-            if os.path.exists(sqlmap_dir):
-                import shutil
-                shutil.rmtree(sqlmap_dir)
-            
-            with zipfile.ZipFile(temp_zip_path, 'r') as zip_ref:
-                # Extract all files
-                zip_ref.extractall()
+                if progress_callback:
+                    progress_callback(70, "Extracting SQLMap...")
                 
-                # Find the extracted folder (usually sqlmap-master)
-                for item in os.listdir('.'):
-                    if item.startswith('sqlmap-') and os.path.isdir(item):
-                        # Rename to sqlmap
-                        os.rename(item, sqlmap_dir)
-                        break
-            
-            # Clean up temp file
-            os.unlink(temp_zip_path)
-            
-            if progress_callback:
-                progress_callback(90, "Installing requirements...")
-            
-            # Install requirements if possible
-            self.install_requirements()
+                # Extract SQLMap
+                sqlmap_dir = "sqlmap"
+                if os.path.exists(sqlmap_dir):
+                    import shutil
+                    logger.info(f"Removing existing sqlmap directory...")
+                    shutil.rmtree(sqlmap_dir)
+                
+                logger.info(f"Extracting ZIP file...")
+                with zipfile.ZipFile(temp_zip_path, 'r') as zip_ref:
+                    # Extract all files
+                    zip_ref.extractall()
+                    
+                    # Find the extracted folder (usually sqlmap-master)
+                    logger.info("Looking for sqlmap directory...")
+                    for item in os.listdir('.'):
+                        if item.startswith('sqlmap-') and os.path.isdir(item):
+                            logger.info(f"Found: {item}, renaming to sqlmap")
+                            os.rename(item, sqlmap_dir)
+                            break
+                    
+                    if not os.path.exists(sqlmap_dir):
+                        raise Exception("SQLMap directory not found after extraction")
+                
+                logger.info(f"✅ Extraction complete")
+                
+                # Verify sqlmap.py exists
+                sqlmap_py = os.path.join(sqlmap_dir, 'sqlmap.py')
+                if not os.path.exists(sqlmap_py):
+                    raise Exception(f"sqlmap.py not found at: {sqlmap_py}")
+                
+                logger.info(f"✅ sqlmap.py found at: {sqlmap_py}")
+                
+            finally:
+                # Clean up temp file
+                if temp_zip_path and os.path.exists(temp_zip_path):
+                    os.unlink(temp_zip_path)
+                    logger.info("Temporary zip file deleted")
             
             if progress_callback:
                 progress_callback(95, "Updating version info...")
             
             # Update version file
-            version = release_info.get('tag_name', 'latest')
+            version = 'master'
             self.update_version_file(version)
             
             if progress_callback:
                 progress_callback(100, "Installation complete!")
             
+            logger.info("🎉 SQLMap installation complete!")
+            
             return {
                 'status': 'success',
                 'version': version,
-                'path': os.path.abspath(sqlmap_dir)
+                'path': os.path.abspath(os.path.join(sqlmap_dir, 'sqlmap.py'))
             }
             
         except Exception as e:
-            logger.error(f"Error downloading SQLMap: {e}")
+            logger.error(f"❌ Error downloading SQLMap: {e}", exc_info=True)
             return {
                 'status': 'error',
                 'message': f"Download failed: {str(e)}"
