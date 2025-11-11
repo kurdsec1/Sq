@@ -34,6 +34,7 @@ android {
     sourceSets {
         main {
             python.srcDir "src/main/python"
+            assets.srcDirs = ['src/main/assets']
         }
     }
 
