@@ -35,6 +35,9 @@ class SQLMapAndroidRunner:
             # Save original sys.argv and path
             original_argv = sys.argv.copy()
             original_path = sys.path.copy()
+            original_stdin = sys.stdin
+            original_stdout = sys.stdout
+            original_stderr = sys.stderr
             
             # Add SQLMap directory to path
             if self.sqlmap_dir not in sys.path:
@@ -43,9 +46,22 @@ class SQLMapAndroidRunner:
             # Set sys.argv for SQLMap
             sys.argv = ['sqlmap.py'] + args
             
-            # Capture output
+            # Create mock I/O objects
             output_buffer = io.StringIO()
             error_buffer = io.StringIO()
+            
+            # Mock stdin (fileno issue fix)
+            class MockStdin:
+                def fileno(self):
+                    return -1  # Return invalid fd
+                def read(self, *args):
+                    return ''
+                def readline(self, *args):
+                    return ''
+                def isatty(self):
+                    return False
+                def close(self):
+                    pass
             
             result = {
                 'status': 'running',
@@ -61,6 +77,9 @@ class SQLMapAndroidRunner:
                 # Change to SQLMap directory
                 original_cwd = os.getcwd()
                 os.chdir(self.sqlmap_dir)
+                
+                # Replace stdin with mock
+                sys.stdin = MockStdin()
                 
                 with redirect_stdout(output_buffer), redirect_stderr(error_buffer):
                     # Import sqlmap module
