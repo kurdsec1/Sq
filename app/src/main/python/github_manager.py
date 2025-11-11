@@ -222,12 +222,14 @@ class GitHubManager:
     
     def is_sqlmap_installed(self):
         """Check if SQLMap is installed"""
-        return os.path.exists('sqlmap') and os.path.exists('sqlmap/sqlmap.py')
+        sqlmap_dir = os.path.join(self.work_dir, 'sqlmap')
+        sqlmap_py = os.path.join(sqlmap_dir, 'sqlmap.py')
+        return os.path.exists(sqlmap_dir) and os.path.exists(sqlmap_py)
     
     def get_sqlmap_path(self):
         """Get SQLMap installation path"""
         if self.is_sqlmap_installed():
-            return os.path.abspath('sqlmap/sqlmap.py')
+            return os.path.abspath(os.path.join(self.work_dir, 'sqlmap', 'sqlmap.py'))
         return None
     
     def install_requirements(self):
