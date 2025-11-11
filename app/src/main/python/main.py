@@ -80,5 +80,8 @@ def health():
         'scanner': 'ready'
     })
 
+def run():
+    \"\"\"Flask sunucusunu başlat\"\"\"\n    app.run(host='0.0.0.0', port=8001, debug=False, threaded=True)
+
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=8001, debug=False)
+    run()
