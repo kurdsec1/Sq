@@ -607,10 +607,38 @@ def download_result(task_id, db_name, table_name):
 
 @app.route('/check_sqlmap')
 def check_sqlmap():
-    """Check if SQLMap is installed and ready"""
+    """Check SQLMap installation status"""
+    status = sqlmap.get_status()
+    return jsonify(status)
+
+@app.route('/diagnostics')
+def diagnostics():
+    """Get system diagnostics"""
     try:
-        status = sqlmap.get_status()
-        return jsonify(status)
+        diag = get_diagnostics()
+        results = diag.run_all_diagnostics()
+        return jsonify({
+            'status': 'success',
+            'diagnostics': results,
+            'summary': diag.get_summary()
+        })
+    except Exception as e:
+        logger.error(f"Diagnostics error: {e}", exc_info=True)
+        return jsonify({
+            'status': 'error',
+            'message': str(e)
+        }), 500
+
+@app.route('/diagnostics/summary')
+def diagnostics_summary():
+    """Get diagnostics summary"""
+    try:
+        diag = get_diagnostics()
+        summary = diag.get_summary()
+        return jsonify({
+            'status': 'success',
+            'summary': summary
+        })
     except Exception as e:
         return jsonify({
             'status': 'error',
