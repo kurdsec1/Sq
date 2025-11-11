@@ -918,6 +918,74 @@ except ImportError as e:
                 'execution_time': time.time() - start_time
             }
     
+    def _test_portable_launcher(self, test_url):
+        """Test Method 14: Portable Launcher using exec()"""
+        start_time = time.time()
+        
+        if not os.path.exists(self.sqlmap_path):
+            return {
+                'status': 'error',
+                'error': f'SQLMap not found at: {self.sqlmap_path}',
+                'execution_time': 0
+            }
+        
+        try:
+            logger.info("Testing Portable Launcher (exec) method...")
+            
+            # Save original state
+            original_argv = sys.argv.copy()
+            original_cwd = os.getcwd()
+            
+            # Change to SQLMap directory
+            os.chdir(self.sqlmap_dir)
+            
+            # Set argv
+            sys.argv = ['sqlmap.py', '-u', test_url, '--batch', '--dbs', '--threads=1']
+            
+            # Read and exec SQLMap
+            with open(self.sqlmap_path, 'r', encoding='utf-8') as f:
+                code = f.read()
+            
+            # Capture output
+            import io
+            from contextlib import redirect_stdout, redirect_stderr
+            
+            output_buffer = io.StringIO()
+            error_buffer = io.StringIO()
+            
+            with redirect_stdout(output_buffer), redirect_stderr(error_buffer):
+                exec(code, {
+                    '__name__': '__main__',
+                    '__file__': self.sqlmap_path
+                })
+            
+            # Restore
+            sys.argv = original_argv
+            os.chdir(original_cwd)
+            
+            execution_time = time.time() - start_time
+            
+            output = output_buffer.getvalue()
+            
+            return {
+                'status': 'success',
+                'output': output[:500],
+                'command': 'exec(sqlmap_code)',
+                'execution_time': execution_time,
+                'note': 'Portable launcher - exec() method'
+            }
+            
+        except Exception as e:
+            # Restore on error
+            sys.argv = original_argv if 'original_argv' in locals() else sys.argv
+            os.chdir(original_cwd if 'original_cwd' in locals() else '/')
+            
+            return {
+                'status': 'failed',
+                'error': str(e),
+                'execution_time': time.time() - start_time
+            }
+    
     def _test_simple_sql(self, test_url):
         """Test Method 9: Simple SQL injection test without SQLMap"""
         start_time = time.time()
