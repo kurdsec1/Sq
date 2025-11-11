@@ -269,14 +269,38 @@
         <p class="subtitle">Farklı yöntemlerle SQLMap çalıştırma testleri</p>
         
         <div class="section">
+            <h2>SQLMap Durumu Kontrol</h2>
+            <button class="btn btn-primary" onclick="checkSqlMapStatus()">🔍 SQLMap Durumunu Kontrol Et</button>
+            <button class="btn btn-secondary" onclick="installSqlMap()">📥 SQLMap Kur/Güncelle</button>
+            <div id="sqlmapStatus" style="margin-top: 15px; padding: 15px; border-radius: 8px; display: none;"></div>
+        </div>
+        
+        <div class="section">
             <h2>Test Başlat</h2>
             <div class="input-group">
                 <label for="testUrl">Test URL'si:</label>
                 <input type="text" id="testUrl" value="http://testphp.vulnweb.com/artists.php?artist=1" 
                        placeholder="Test edilecek URL'yi girin">
             </div>
-            <button class="btn btn-primary" onclick="startTests()">🚀 Testleri Başlat</button>
-            <button class="btn btn-secondary" onclick="checkResults()">🔄 Sonuçları Güncelle</button>
+            
+            <div style="margin: 20px 0;">
+                <h3 style="color: #00ff88; margin-bottom: 10px;">Tüm Yöntemler:</h3>
+                <button class="btn btn-primary" onclick="startTests()">🚀 Tüm Yöntemleri Test Et (9 yöntem)</button>
+                <button class="btn btn-secondary" onclick="checkResults()">🔄 Sonuçları Güncelle</button>
+            </div>
+            
+            <div style="margin: 20px 0;">
+                <h3 style="color: #00ff88; margin-bottom: 10px;">Tek Tek Test:</h3>
+                <button class="btn btn-secondary" onclick="testSingleMethod('method_1')">Test 1: Popen List</button>
+                <button class="btn btn-secondary" onclick="testSingleMethod('method_2')">Test 2: Popen Shell</button>
+                <button class="btn btn-secondary" onclick="testSingleMethod('method_3')">Test 3: Run List</button>
+                <button class="btn btn-secondary" onclick="testSingleMethod('method_4')">Test 4: Run Shell</button>
+                <button class="btn btn-secondary" onclick="testSingleMethod('method_5')">Test 5: os.system</button>
+                <button class="btn btn-secondary" onclick="testSingleMethod('method_6')">Test 6: Direct Python</button>
+                <button class="btn btn-secondary" onclick="testSingleMethod('method_7')">Test 7: Android Chaquopy</button>
+                <button class="btn btn-secondary" onclick="testSingleMethod('method_8')">Test 8: Communicate</button>
+                <button class="btn btn-secondary" onclick="testSingleMethod('method_9')">Test 9: Simple SQL (no SQLMap)</button>
+            </div>
         </div>
         
         <div id="loadingSection" class="section hidden">
