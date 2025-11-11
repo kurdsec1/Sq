@@ -932,12 +932,15 @@ except ImportError as e:
         try:
             logger.info("Testing Portable Launcher (exec) method...")
             
+            # Get SQLMap directory
+            sqlmap_dir = os.path.dirname(self.sqlmap_path)
+            
             # Save original state
             original_argv = sys.argv.copy()
             original_cwd = os.getcwd()
             
             # Change to SQLMap directory
-            os.chdir(self.sqlmap_dir)
+            os.chdir(sqlmap_dir)
             
             # Set argv
             sys.argv = ['sqlmap.py', '-u', test_url, '--batch', '--dbs', '--threads=1']
