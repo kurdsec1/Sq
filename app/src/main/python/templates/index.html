@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQLi Pro Scanner</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+            animation: fadeIn 0.6s;
+        }
+        .header h1 {
+            font-size: 2.8em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .header .tagline {
+            font-size: 1.2em;
+            opacity: 0.95;
+        }
+        .header .badge {
+            display: inline-block;
+            background: rgba(255,255,255,0.2);
+            padding: 5px 15px;
+            border-radius: 20px;
+            margin-top: 10px;
+            font-size: 0.9em;
+        }
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.2);
+            margin-bottom: 25px;
+            animation: slideUp 0.6s;
+        }
+        .input-section {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #2c3e50;
+            font-size: 1.1em;
+        }
+        input[type=\"text\"] {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        input[type=\"text\"]:focus {
+            outline: none;
+            border-color: #1e3c72;
+            box-shadow: 0 0 0 4px rgba(30, 60, 114, 0.1);
+        }
+        .btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .loading { display: none; text-align: center; padding: 30px; }
+        .loading.active { display: block; }
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .results { display: none; }
+        .results.active { display: block; }
+        .status-badge {
+            display: inline-block;
+            padding: 12px 20px;
+            border-radius: 25px;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+        .status-vulnerable { background: #ff416c; color: white; }
+        .status-safe { background: #56ab2f; color: white; }
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .info-item {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 12px;
+            border-left: 4px solid #2196f3;
+        }
+        .section-title {
+            font-size: 1.5em;
+            margin: 25px 0 15px;
+            color: #2c3e50;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+        .vuln-card {
+            background: #fff3e0;
+            border-left: 5px solid #ff6f00;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-radius: 12px;
+        }
+        .vuln-type { font-weight: 700; color: #e65100; font-size: 1.2em; margin-bottom: 10px; }
+        .data-section {
+            background: #f3e5f5;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        .data-items {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 10px;
+        }
+        .data-item {
+            background: white;
+            padding: 12px 15px;
+            border-radius: 8px;
+            border-left: 3px solid #9c27b0;
+        }
+        .dump-section {
+            background: #ffebee;
+            border: 2px solid #c62828;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        .dump-row {
+            background: white;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 8px;
+            border-left: 4px solid #d32f2f;
+        }
+    </style>
+</head>
+<body>
+    <div class=\"container\">
+        <div class=\"header\">
+            <h1>🔒 SQLi Pro Scanner</h1>
+            <div class=\"tagline\">Professional SQL Injection Testing Tool</div>
+            <div class=\"badge\">Commercial Grade • Advanced Detection</div>
+        </div>
+        
+        <div class=\"card\">
+            <div class=\"input-section\">
+                <label for=\"url\">🎯 Target URL</label>
+                <input type=\"text\" id=\"url\" placeholder=\"https://example.com/page.php?id=1\" value=\"https://noktaisitma.com/urun_ayrinti.php?fid=55\">
+            </div>
+            <button class=\"btn\" onclick=\"startScan()\" id=\"scanBtn\">🚀 Start Professional Scan</button>
+        </div>
+        
+        <div class=\"card loading\" id=\"loading\">
+            <div class=\"spinner\"></div>
+            <h3>Scanning in progress...</h3>
+        </div>
+        
+        <div class=\"card results\" id=\"results\">
+            <div id=\"resultsContent\"></div>
+        </div>
+    </div>
+    
+    <script>
+        async function startScan() {
+            const url = document.getElementById('url').value;
+            const btn = document.getElementById('scanBtn');
+            const loading = document.getElementById('loading');
+            const results = document.getElementById('results');
+            const resultsContent = document.getElementById('resultsContent');
+            
+            if (!url) { alert('Please enter a URL'); return; }
+            
+            btn.disabled = true;
+            loading.classList.add('active');
+            results.classList.remove('active');
+            
+            try {
+                const response = await fetch('/scan', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url: url })
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    displayResults(data.result);
+                } else {
+                    resultsContent.innerHTML = `<p style=\"color: red;\">Error: ${data.message}</p>`;
+                }
+                results.classList.add('active');
+            } catch (error) {
+                resultsContent.innerHTML = `<p style=\"color: red;\">Error: ${error.message}</p>`;
+                results.classList.add('active');
+            } finally {
+                loading.classList.remove('active');
+                btn.disabled = false;
+            }
+        }
+        
+        function displayResults(result) {
+            const content = document.getElementById('resultsContent');
+            let html = '';
+            
+            if (result.vulnerable) {
+                html += '<div style=\"text-align: center;\"><span class=\"status-badge status-vulnerable\">⚠️ VULNERABLE</span></div>';
+            } else {
+                html += '<div style=\"text-align: center;\"><span class=\"status-badge status-safe\">✅ SAFE</span></div>';
+            }
+            
+            html += '<div class=\"info-grid\">';
+            html += `<div class=\"info-item\"><strong>Tests:</strong> ${result.test_count}</div>`;
+            html += `<div class=\"info-item\"><strong>Time:</strong> ${result.duration.toFixed(2)}s</div>`;
+            html += `<div class=\"info-item\"><strong>Columns:</strong> ${result.column_count || 'N/A'}</div>`;
+            html += `<div class=\"info-item\"><strong>Type:</strong> ${result.injection_type || 'None'}</div>`;
+            html += '</div>';
+            
+            if (result.server_info && Object.keys(result.server_info).length > 0) {
+                html += '<h2 class=\"section-title\">🖥️ Server Info</h2>';
+                for (const [key, value] of Object.entries(result.server_info)) {
+                    html += `<div class=\"info-item\"><strong>${key}:</strong> ${value}</div>`;
+                }
+            }
+            
+            if (result.vulnerabilities && result.vulnerabilities.length > 0) {
+                html += '<h2 class=\"section-title\">🔴 Vulnerabilities</h2>';
+                result.vulnerabilities.forEach(vuln => {
+                    html += '<div class=\"vuln-card\">';
+                    html += `<div class=\"vuln-type\">${vuln.type}</div>`;
+                    html += `<div><strong>Parameter:</strong> ${vuln.parameter}</div>`;
+                    html += `<div><strong>Payload:</strong> <code>${vuln.payload}</code></div>`;
+                    if (vuln.columns) html += `<div><strong>Columns:</strong> ${vuln.columns}</div>`;
+                    if (vuln.details) html += `<div><strong>Details:</strong> ${vuln.details}</div>`;
+                    html += '</div>';
+                });
+            }
+            
+            if (result.databases && result.databases.length > 0) {
+                html += '<div class=\"data-section\"><h3>🗄️ Databases</h3><div class=\"data-items\">';
+                result.databases.forEach(db => html += `<div class=\"data-item\">${db}</div>`);
+                html += '</div></div>';
+            }
+            
+            if (result.tables && result.tables.length > 0) {
+                html += '<div class=\"data-section\"><h3>📋 Tables</h3><div class=\"data-items\">';
+                result.tables.forEach(t => html += `<div class=\"data-item\">${t}</div>`);
+                html += '</div></div>';
+            }
+            
+            if (result.columns && result.columns.length > 0) {
+                html += '<div class=\"data-section\"><h3>📊 Columns</h3><div class=\"data-items\">';
+                result.columns.forEach(c => html += `<div class=\"data-item\">${c}</div>`);
+                html += '</div></div>';
+            }
+            
+            if (result.data && result.data.length > 0) {
+                html += '<div class=\"dump-section\"><h3>🔥 DATA DUMP</h3>';
+                result.data.forEach((row, idx) => {
+                    html += `<div class=\"dump-row\"><strong>Row ${idx + 1}:</strong>`;
+                    for (const [key, value] of Object.entries(row)) {
+                        html += `<div>• <strong>${key}:</strong> ${value}</div>`;
+                    }
+                    html += '</div>';
+                });
+                html += '</div>';
+            }
+            
+            content.innerHTML = html;
+        }
+        
+        document.getElementById('url').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') startScan();
+        });
+    </script>
+</body>
+</html>
+"
