@@ -38,6 +38,7 @@ class SQLMapTester:
             ("method_11", "Java ProcessBuilder", self._test_java_processbuilder),
             ("method_12", "Java Runtime.exec", self._test_java_runtime_exec),
             ("method_13", "Direct Import (importlib)", self._test_direct_import),
+            ("method_14", "Portable Launcher (exec)", self._test_portable_launcher),
         ]
         
         results = {}
