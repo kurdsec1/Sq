@@ -1020,6 +1020,55 @@ except ImportError as e:
                     # Check for SQL errors or unusual behavior
                     if any(keyword in response.text.lower() for keyword in ['sql', 'mysql', 'error', 'syntax']):
                         vulnerable = True
+
+    def _test_api_server(self, test_url):
+        """Test Method 15: SQLMap API Server Mode (NO ARGPARSE CONFLICTS!)"""
+        start_time = time.time()
+        
+        try:
+            logger.info("Testing API Server method...")
+            
+            from sqlmap_api_runner import get_sqlmap_api
+            
+            sqlmap_api = get_sqlmap_api(self.sqlmap_path)
+            
+            if not sqlmap_api.sqlmap_path or not os.path.exists(sqlmap_api.sqlmap_path):
+                return {
+                    'status': 'error',
+                    'error': 'SQLMap not available',
+                    'execution_time': time.time() - start_time
+                }
+            
+            result = sqlmap_api.run(['-u', test_url, '--batch', '--dbs', '--threads=1'])
+            
+            execution_time = time.time() - start_time
+            
+            output = '\n'.join(result.get('output', [])[:100])
+            
+            if result['status'] == 'completed':
+                return {
+                    'status': 'success',
+                    'output': output,
+                    'command': 'SQLMap API Server',
+                    'execution_time': execution_time,
+                    'note': 'API mode - NO argparse conflicts - Best solution!'
+                }
+            else:
+                return {
+                    'status': 'failed',
+                    'error': result.get('error', 'Unknown error'),
+                    'output': output,
+                    'command': 'API Server',
+                    'execution_time': execution_time
+                }
+                
+        except Exception as e:
+            return {
+                'status': 'error',
+                'error': str(e),
+                'execution_time': time.time() - start_time
+            }
+
                     
                     results.append({
                         "payload": payload,
