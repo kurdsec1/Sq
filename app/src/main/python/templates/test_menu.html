@@ -378,6 +378,114 @@
     <script>
         let testRunning = false;
         
+        async function runDiagnostics() {
+            const panel = document.getElementById('diagnosticsPanel');
+            panel.style.display = 'block';
+            panel.innerHTML = '<div style="text-align: center; padding: 20px;"><h3 style="color: #00ff88;">⏳ Diagnostik çalıştırılıyor...</h3></div>';
+            
+            try {
+                const response = await fetch('/diagnostics');
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    displayDiagnostics(data);
+                } else {
+                    panel.innerHTML = `<div style="background: rgba(255,68,68,0.1); border: 1px solid #ff4444; padding: 15px; border-radius: 8px;">
+                        <h3 style="color: #ff4444;">❌ Hata</h3>
+                        <p>${data.message}</p>
+                    </div>`;
+                }
+            } catch (error) {
+                panel.innerHTML = `<div style="background: rgba(255,68,68,0.1); border: 1px solid #ff4444; padding: 15px; border-radius: 8px;">
+                    <h3 style="color: #ff4444;">❌ Hata</h3>
+                    <p>${error.message}</p>
+                </div>`;
+            }
+        }
+        
+        function displayDiagnostics(data) {
+            const panel = document.getElementById('diagnosticsPanel');
+            const diag = data.diagnostics;
+            const summary = data.summary;
+            
+            let html = '<div style="background: rgba(0,255,136,0.1); border: 1px solid #00ff88; padding: 20px; border-radius: 8px; margin-bottom: 20px;">';
+            html += '<h3 style="color: #00ff88; margin-bottom: 15px;">📊 Sistem Özeti</h3>';
+            html += `<p><strong>Python Versiyonu:</strong> ${summary.python_version}</p>`;
+            html += `<p><strong>Android/Chaquopy:</strong> ${summary.on_android ? '✅ Evet' : '❌ Hayır'}</p>`;
+            html += `<p><strong>SQLMap Bulundu:</strong> ${summary.sqlmap_found ? '✅ Evet' : '❌ Hayır'}</p>`;
+            html += '<p><strong>Execution Methods:</strong></p><ul style="margin-left: 20px;">';
+            html += `<li>subprocess: ${summary.execution_methods.subprocess ? '✅' : '❌'}</li>`;
+            html += `<li>importlib: ${summary.execution_methods.importlib ? '✅' : '❌'}</li>`;
+            html += `<li>java_bridge: ${summary.execution_methods.java_bridge ? '✅' : '❌'}</li>`;
+            html += `<li>exec: ${summary.execution_methods.exec ? '✅' : '❌'}</li>`;
+            html += '</ul>';
+            html += `<p><strong>🎯 Önerilen Yöntem:</strong> <span style="color: #ffaa00;">${summary.recommended_method}</span></p>`;
+            html += '</div>';
+            
+            // Python Details
+            html += '<div style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 15px; border-radius: 8px; margin-bottom: 15px;">';
+            html += '<h4 style="color: #00ff88; cursor: pointer;" onclick="toggleSection(\'python-details\')">🐍 Python Details ▼</h4>';
+            html += '<div id="python-details" style="display: none; margin-top: 10px;">';
+            html += `<p><strong>Implementation:</strong> ${diag.python.implementation}</p>`;
+            html += `<p><strong>Compiler:</strong> ${diag.python.compiler}</p>`;
+            html += `<p><strong>Executable:</strong> <code style="background: rgba(0,0,0,0.3); padding: 2px 5px; border-radius: 3px;">${diag.python.executable}</code></p>`;
+            html += `<p><strong>Version:</strong><br><pre style="background: rgba(0,0,0,0.3); padding: 10px; border-radius: 5px; overflow-x: auto;">${diag.python.version}</pre></p>`;
+            html += '</div></div>';
+            
+            // Chaquopy Details
+            if (diag.chaquopy.available) {
+                html += '<div style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 15px; border-radius: 8px; margin-bottom: 15px;">';
+                html += '<h4 style="color: #00ff88; cursor: pointer;" onclick="toggleSection(\'chaquopy-details\')">🤖 Chaquopy Details ▼</h4>';
+                html += '<div id="chaquopy-details" style="display: none; margin-top: 10px;">';
+                html += `<p><strong>Package:</strong> ${diag.chaquopy.package_name}</p>`;
+                html += `<p><strong>Files Dir:</strong> <code style="background: rgba(0,0,0,0.3); padding: 2px 5px; border-radius: 3px;">${diag.chaquopy.files_dir}</code></p>`;
+                html += `<p><strong>Cache Dir:</strong> <code style="background: rgba(0,0,0,0.3); padding: 2px 5px; border-radius: 3px;">${diag.chaquopy.cache_dir}</code></p>`;
+                if (diag.chaquopy.android_version) {
+                    html += `<p><strong>Android Version:</strong> ${diag.chaquopy.android_version.release} (SDK ${diag.chaquopy.android_version.sdk_int})</p>`;
+                    html += `<p><strong>Device:</strong> ${diag.chaquopy.android_version.manufacturer} ${diag.chaquopy.android_version.model}</p>`;
+                }
+                html += `<p><strong>Java Bridge:</strong> ${diag.chaquopy.java_available ? '✅ Available' : '❌ Not Available'}</p>`;
+                html += '</div></div>';
+            }
+            
+            // SQLMap Details
+            if (diag.sqlmap.found) {
+                html += '<div style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 15px; border-radius: 8px; margin-bottom: 15px;">';
+                html += '<h4 style="color: #00ff88; cursor: pointer;" onclick="toggleSection(\'sqlmap-details\')">🗄️ SQLMap Details ▼</h4>';
+                html += '<div id="sqlmap-details" style="display: none; margin-top: 10px;">';
+                diag.sqlmap.locations.forEach((loc, idx) => {
+                    html += `<div style="margin-bottom: 15px; padding: 10px; background: rgba(0,0,0,0.2); border-radius: 5px;">`;
+                    html += `<p><strong>Location ${idx + 1}:</strong></p>`;
+                    html += `<p style="word-break: break-all;"><code style="background: rgba(0,0,0,0.3); padding: 2px 5px; border-radius: 3px;">${loc.path}</code></p>`;
+                    html += `<p><strong>Size:</strong> ${(loc.size / 1024).toFixed(2)} KB</p>`;
+                    html += `<p><strong>Version:</strong> ${loc.version}</p>`;
+                    html += `</div>`;
+                });
+                html += '</div></div>';
+            }
+            
+            // Platform Details
+            html += '<div style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); padding: 15px; border-radius: 8px; margin-bottom: 15px;">';
+            html += '<h4 style="color: #00ff88; cursor: pointer;" onclick="toggleSection(\'platform-details\')">💻 Platform Details ▼</h4>';
+            html += '<div id="platform-details" style="display: none; margin-top: 10px;">';
+            html += `<p><strong>System:</strong> ${diag.platform.system}</p>`;
+            html += `<p><strong>Machine:</strong> ${diag.platform.machine}</p>`;
+            html += `<p><strong>Processor:</strong> ${diag.platform.processor || 'Unknown'}</p>`;
+            html += `<p><strong>Architecture:</strong> ${JSON.stringify(diag.platform.architecture)}</p>`;
+            html += '</div></div>';
+            
+            panel.innerHTML = html;
+        }
+        
+        function toggleSection(sectionId) {
+            const section = document.getElementById(sectionId);
+            if (section.style.display === 'none') {
+                section.style.display = 'block';
+            } else {
+                section.style.display = 'none';
+            }
+        }
+        
         async function checkSqlMapStatus() {
             try {
                 const response = await fetch('/check_sqlmap');
