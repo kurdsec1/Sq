@@ -269,8 +269,10 @@
         <p class="subtitle">Farklı yöntemlerle SQLMap çalıştırma testleri</p>
         
         <div class="section">
-            <h2>SQLMap Durumu Kontrol</h2>
-            <button class="btn btn-primary" onclick="checkSqlMapStatus()">🔍 SQLMap Durumunu Kontrol Et</button>
+            <h2>Sistem Diagnostics</h2>
+            <button class="btn btn-primary" onclick="runDiagnostics()">🔬 Tam Diagnostik Çalıştır</button>
+            <button class="btn btn-secondary" onclick="checkSqlMapStatus()">🔍 SQLMap Durumu</button>
+            <div id="diagnosticsPanel" style="margin-top: 15px; display: none;"></div>
             <div id="sqlmapStatus" style="margin-top: 15px; padding: 15px; border-radius: 8px; display: none;"></div>
             
             <div style="margin-top: 20px;">
