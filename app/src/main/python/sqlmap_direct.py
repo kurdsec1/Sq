@@ -143,7 +143,14 @@ class SQLMapDirect:
         original_path = sys.path.copy()
         original_cwd = os.getcwd()
         
+        # Variables for finally block
+        output_buffer = io.StringIO()
+        error_buffer = io.StringIO()
+        
         try:
+            # CRITICAL: Clean up any previous SQLMap imports and argparse state
+            self._cleanup_previous_run()
+            
             # Add SQLMap to path
             if self.sqlmap_dir not in sys.path:
                 sys.path.insert(0, self.sqlmap_dir)
@@ -151,32 +158,28 @@ class SQLMapDirect:
             # Change to SQLMap directory
             os.chdir(self.sqlmap_dir)
             
-            # Set argv
+            # Set argv - IMPORTANT: Must be set BEFORE any imports
             sys.argv = ['sqlmap.py'] + args
             
-            # Capture output
-            output_buffer = io.StringIO()
-            error_buffer = io.StringIO()
+            logger.info(f"Command: sqlmap.py {' '.join(args)}")
             
             # Import and run SQLMap
             logger.info(f"Loading SQLMap from: {self.sqlmap_path}")
             
             with redirect_stdout(output_buffer), redirect_stderr(error_buffer):
-                # Use importlib to load SQLMap
-                spec = importlib.util.spec_from_file_location(
-                    "sqlmap_module",
-                    self.sqlmap_path
-                )
-                sqlmap_module = importlib.util.module_from_spec(spec)
+                # Read and exec SQLMap code directly (avoids importlib issues)
+                with open(self.sqlmap_path, 'r', encoding='utf-8') as f:
+                    sqlmap_code = f.read()
                 
-                # Execute the module
-                spec.loader.exec_module(sqlmap_module)
+                # Create execution environment
+                exec_globals = {
+                    '__name__': '__main__',
+                    '__file__': self.sqlmap_path,
+                    '__builtins__': __builtins__
+                }
                 
-                # Call main if it exists
-                if hasattr(sqlmap_module, 'main'):
-                    sqlmap_module.main()
-                else:
-                    raise Exception("SQLMap main() not found")
+                # Execute SQLMap
+                exec(sqlmap_code, exec_globals)
             
             # Get output
             output = output_buffer.getvalue()
@@ -202,12 +205,35 @@ class SQLMapDirect:
                 'error': None
             }
             
+        except SystemExit as e:
+            # SQLMap calls sys.exit() - this is normal
+            output = output_buffer.getvalue()
+            output_lines = output.split('\n')
+            
+            # Parse databases even on SystemExit
+            databases = []
+            for line in output_lines:
+                if '[*]' in line and 'available databases' not in line.lower():
+                    if line.strip().startswith('[*]'):
+                        db = line.strip()[3:].strip()
+                        if db and db not in databases:
+                            databases.append(db)
+            
+            logger.info(f"SQLMap exited with code: {e.code}")
+            
+            return {
+                'status': 'completed',
+                'output': output_lines,
+                'databases': databases,
+                'error': None
+            }
+            
         except Exception as e:
             logger.error(f"SQLMap execution error: {e}", exc_info=True)
             return {
                 'status': 'failed',
                 'error': str(e),
-                'output': output_buffer.getvalue().split('\n') if 'output_buffer' in locals() else []
+                'output': output_buffer.getvalue().split('\n')
             }
         
         finally:
@@ -217,9 +243,26 @@ class SQLMapDirect:
             os.chdir(original_cwd)
             
             # Clean up modules
-            to_remove = [k for k in sys.modules.keys() if 'sqlmap' in k.lower()]
-            for mod in to_remove:
+            self._cleanup_previous_run()
+    
+    def _cleanup_previous_run(self):
+        """Clean up any previous SQLMap imports and state"""
+        # Remove all sqlmap-related modules
+        to_remove = [k for k in list(sys.modules.keys()) if 'sqlmap' in k.lower() or k.startswith('lib.')]
+        for mod in to_remove:
+            try:
                 del sys.modules[mod]
+            except:
+                pass
+        
+        # Clean argparse state if possible
+        try:
+            import argparse
+            # Reset argparse internal registries
+            if hasattr(argparse, '_registry_get'):
+                argparse._registry_get = {}
+        except:
+            pass
 
 # Global instance
 _sqlmap_direct = None
