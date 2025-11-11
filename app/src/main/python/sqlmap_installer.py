@@ -338,10 +338,11 @@ class SQLMapInstaller:
     def create_minimal_sqlmap(self):
         """Method 5: Create a minimal SQLMap stub for testing"""
         try:
-            logger.info("Creating minimal SQLMap stub...")
+            logger.info(f"Creating minimal SQLMap stub at: {self.sqlmap_dir}")
             
-            # Create directory
+            # Create directory in writable location
             os.makedirs(self.sqlmap_dir, exist_ok=True)
+            logger.info(f"✅ Directory created: {self.sqlmap_dir}")
             
             # Create a minimal sqlmap.py
             stub_content = '''#!/usr/bin/env python
