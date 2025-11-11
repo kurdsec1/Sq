@@ -142,37 +142,49 @@ class GitHubManager:
                 if progress_callback:
                     progress_callback(70, "Extracting SQLMap...")
                 
-                # Extract SQLMap
-                sqlmap_dir = "sqlmap"
+                # Extract SQLMap to writable directory
+                sqlmap_dir = os.path.join(self.work_dir, "sqlmap")
                 if os.path.exists(sqlmap_dir):
                     import shutil
-                    logger.info(f"Removing existing sqlmap directory...")
+                    logger.info(f"Removing existing sqlmap directory: {sqlmap_dir}")
                     shutil.rmtree(sqlmap_dir)
                 
-                logger.info(f"Extracting ZIP file...")
-                with zipfile.ZipFile(temp_zip_path, 'r') as zip_ref:
-                    # Extract all files
-                    zip_ref.extractall()
+                logger.info(f"Extracting ZIP file to: {self.work_dir}")
+                
+                # Change to writable directory for extraction
+                original_dir = os.getcwd()
+                try:
+                    os.chdir(self.work_dir)
+                    logger.info(f"Changed to directory: {os.getcwd()}")
                     
-                    # Find the extracted folder (usually sqlmap-master)
-                    logger.info("Looking for sqlmap directory...")
-                    for item in os.listdir('.'):
-                        if item.startswith('sqlmap-') and os.path.isdir(item):
-                            logger.info(f"Found: {item}, renaming to sqlmap")
-                            os.rename(item, sqlmap_dir)
-                            break
+                    with zipfile.ZipFile(temp_zip_path, 'r') as zip_ref:
+                        # Extract all files
+                        zip_ref.extractall()
+                        
+                        # Find the extracted folder (usually sqlmap-master)
+                        logger.info("Looking for sqlmap directory...")
+                        for item in os.listdir('.'):
+                            if item.startswith('sqlmap-') and os.path.isdir(item):
+                                logger.info(f"Found: {item}, renaming to sqlmap")
+                                os.rename(item, 'sqlmap')
+                                break
+                        
+                        if not os.path.exists('sqlmap'):
+                            raise Exception("SQLMap directory not found after extraction")
                     
-                    if not os.path.exists(sqlmap_dir):
-                        raise Exception("SQLMap directory not found after extraction")
-                
-                logger.info(f"✅ Extraction complete")
-                
-                # Verify sqlmap.py exists
-                sqlmap_py = os.path.join(sqlmap_dir, 'sqlmap.py')
-                if not os.path.exists(sqlmap_py):
-                    raise Exception(f"sqlmap.py not found at: {sqlmap_py}")
-                
-                logger.info(f"✅ sqlmap.py found at: {sqlmap_py}")
+                    logger.info(f"✅ Extraction complete")
+                    
+                    # Verify sqlmap.py exists
+                    sqlmap_py = os.path.join('sqlmap', 'sqlmap.py')
+                    if not os.path.exists(sqlmap_py):
+                        raise Exception(f"sqlmap.py not found at: {sqlmap_py}")
+                    
+                    logger.info(f"✅ sqlmap.py found at: {os.path.abspath(sqlmap_py)}")
+                    
+                finally:
+                    # Change back to original directory
+                    os.chdir(original_dir)
+                    logger.info(f"Changed back to: {os.getcwd()}")
                 
             finally:
                 # Clean up temp file
