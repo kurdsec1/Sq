@@ -128,9 +128,12 @@ class SQLMapAndroidRunner:
                 result['output'] = output_buffer.getvalue().split('\n')
                 
             finally:
-                # Restore sys.argv and path
+                # Restore everything
                 sys.argv = original_argv
                 sys.path = original_path
+                sys.stdin = original_stdin
+                sys.stdout = original_stdout
+                sys.stderr = original_stderr
                 
                 # Clean up SQLMap from modules
                 modules_to_remove = [key for key in sys.modules.keys() if key.startswith('sqlmap')]
