@@ -7,19 +7,47 @@ const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
 const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
-
   useEffect(() => {
-    helloWorldApi();
+    // Redirect to download page
+    window.location.href = '/download.html';
   }, []);
 
+  return (
+    <div style={{
+      minHeight: '100vh',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+      color: 'white',
+      fontFamily: 'system-ui',
+      textAlign: 'center',
+      padding: '20px'
+    }}>
+      <div>
+        <h1 style={{fontSize: '3em', marginBottom: '20px'}}>🧪 SQLMap Android</h1>
+        <p style={{fontSize: '1.5em', marginBottom: '30px'}}>Yönlendiriliyor...</p>
+        <a 
+          href="/download.html" 
+          style={{
+            display: 'inline-block',
+            padding: '15px 40px',
+            background: 'white',
+            color: '#667eea',
+            borderRadius: '50px',
+            textDecoration: 'none',
+            fontWeight: 'bold',
+            fontSize: '1.2em'
+          }}
+        >
+          İndirme Sayfasına Git
+        </a>
+      </div>
+    </div>
+  );
+};
+
+const OldHome = () => {
   return (
     <div>
       <header className="App-header">
