@@ -275,13 +275,25 @@
             
             <div style="margin-top: 20px;">
                 <h3 style="color: #00ff88; margin-bottom: 10px;">Kurulum Yöntemleri:</h3>
-                <p style="color: #aaa; margin-bottom: 10px;">Farklı yöntemlerle SQLMap kurulumunu deneyin:</p>
-                <button class="btn btn-primary" onclick="installSqlMap('all')">🚀 Tüm Yöntemleri Dene</button>
+                <p style="color: #ffaa00; margin-bottom: 10px;">⚠️ İnternet izni yoksa "Assets" veya "Test Stub" yöntemlerini kullanın!</p>
+                <button class="btn btn-primary" onclick="installSqlMap('assets')">📦 Method 0: Assets (Offline - Önerilen!)</button>
+                <button class="btn btn-secondary" onclick="installSqlMap('all')">🚀 Tüm Yöntemleri Dene</button>
                 <button class="btn btn-secondary" onclick="installSqlMap('github_zip')">Method 1: GitHub ZIP</button>
                 <button class="btn btn-secondary" onclick="installSqlMap('codeload')">Method 2: Codeload</button>
                 <button class="btn btn-secondary" onclick="installSqlMap('git')">Method 3: Git Clone</button>
                 <button class="btn btn-secondary" onclick="installSqlMap('api')">Method 4: GitHub API</button>
                 <button class="btn btn-secondary" onclick="installSqlMap('stub')">Method 5: Test Stub</button>
+            </div>
+            
+            <div style="margin-top: 20px; padding: 15px; background: rgba(255, 170, 0, 0.1); border: 1px solid #ffaa00; border-radius: 8px;">
+                <h4 style="color: #ffaa00; margin-bottom: 10px;">💡 İnternet İzni Yok mu?</h4>
+                <p style="color: #aaa; font-size: 0.9em;">
+                    1. <strong>Method 0 (Assets)</strong>: SQLMap'i önceden APK'ya ekleyin<br>
+                    2. <strong>Method 5 (Stub)</strong>: Test için minimal stub<br>
+                    3. <strong>Method 9</strong>: Simple SQL Test (aşağıdaki testlerde)<br>
+                    <br>
+                    Detaylı talimatlar için <a href="#" style="color: #00ff88;" onclick="alert('OFFLINE_SETUP.md dosyasını kontrol edin')">OFFLINE_SETUP.md</a> dosyasına bakın.
+                </p>
             </div>
         </div>
         
