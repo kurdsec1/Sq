@@ -14,6 +14,7 @@ from sqlmap_wrapper import SQLMapWrapper
 from test_sqlmap_methods import SQLMapTester
 from sqlmap_installer import SQLMapInstaller
 from sqlmap_android_runner import SQLMapAndroidRunner
+from system_diagnostics import get_diagnostics
 
 # Configure logging
 logging.basicConfig(level=logging.DEBUG)
