@@ -31,6 +31,9 @@ class SQLMapTester:
             ("method_4", "subprocess.run (shell=True)", self._test_run_shell),
             ("method_5", "os.system", self._test_os_system),
             ("method_6", "Python direct execution", self._test_python_direct),
+            ("method_7", "Android Chaquopy specific", self._test_android_chaquopy),
+            ("method_8", "Communicate method", self._test_communicate),
+            ("method_9", "Simple SQL test (no SQLMap)", self._test_simple_sql),
         ]
         
         results = {}
