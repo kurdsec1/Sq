@@ -421,7 +421,7 @@ class SQLiScanner:
                             logger.info(f"    [+] Extracted {len(databases)} databases using GROUP_CONCAT")
                             break
             
-            return databases
+            return databases[:10]
         except Exception as e:
             logger.error(f"Database extraction error: {e}")
             return []
