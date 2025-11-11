@@ -364,20 +364,24 @@ class SQLiScanner:
                 
                 if response.status_code != 200:
                     continue
-            
-            # Database isimlerini bul
-            db_pattern = r'\b([a-zA-Z0-9_]{3,64})\b'
-            matches = re.findall(db_pattern, response.text)
-            
-            common = ['information_schema', 'mysql', 'performance_schema', 'sys', 'test', 'phpmyadmin']
-            seen = set()
-            
-            for match in matches:
-                if match.lower() not in common and match not in seen:
-                    databases.append(match)
-                    seen.add(match)
-                    if len(databases) >= 10:
-                        break
+                
+                # Database isimlerini bul
+                db_pattern = r'\b([a-zA-Z0-9_]{3,64})\b'
+                matches = re.findall(db_pattern, response.text)
+                
+                common = ['information_schema', 'mysql', 'performance_schema', 'sys', 'test', 'phpmyadmin']
+                seen = set()
+                
+                for match in matches:
+                    if match.lower() not in common and match not in seen:
+                        databases.append(match)
+                        seen.add(match)
+                        if len(databases) >= 10:
+                            break
+                
+                # Eger database bulunduysa dongu'den cik
+                if databases:
+                    break
             
             return databases
         except Exception as e:
