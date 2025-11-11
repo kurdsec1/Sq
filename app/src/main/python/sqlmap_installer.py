@@ -81,6 +81,129 @@ class SQLMapInstaller:
             'attempts': results
         }
     
+    def install_from_assets(self):
+        """Method 0: Load SQLMap from Android assets (Offline)"""
+        try:
+            logger.info("Checking for SQLMap in assets...")
+            
+            if not self.has_android_assets:
+                return {
+                    'status': 'error',
+                    'message': 'Not running on Android or assets not available'
+                }
+            
+            # Check if sqlmap is in assets
+            try:
+                from com.chaquo.python import Python
+                python_platform = Python.getPlatform()
+                context = python_platform.getApplication()
+                assets = context.getAssets()
+                
+                # Try to list assets
+                try:
+                    assets_list = assets.list("")
+                    logger.info(f"Available assets: {list(assets_list)}")
+                    
+                    if "sqlmap" not in assets_list:
+                        return {
+                            'status': 'error',
+                            'message': 'SQLMap not found in assets. Please add sqlmap folder to app/src/main/assets/'
+                        }
+                except Exception as e:
+                    logger.error(f"Error listing assets: {e}")
+                    return {
+                        'status': 'error',
+                        'message': f'Error accessing assets: {str(e)}'
+                    }
+                
+                # Copy from assets to files directory
+                files_dir = context.getFilesDir().getPath()
+                target_dir = os.path.join(files_dir, "sqlmap")
+                
+                logger.info(f"Copying SQLMap from assets to: {target_dir}")
+                
+                # Remove existing directory
+                if os.path.exists(target_dir):
+                    shutil.rmtree(target_dir)
+                
+                # Create target directory
+                os.makedirs(target_dir, exist_ok=True)
+                
+                # Copy files from assets
+                self._copy_assets_recursive("sqlmap", target_dir, assets)
+                
+                # Verify
+                sqlmap_py = os.path.join(target_dir, "sqlmap.py")
+                if os.path.exists(sqlmap_py):
+                    logger.info(f"✅ SQLMap loaded from assets: {sqlmap_py}")
+                    
+                    # Update instance variables
+                    self.sqlmap_dir = target_dir
+                    self.sqlmap_script = sqlmap_py
+                    
+                    return {
+                        'status': 'success',
+                        'message': 'Loaded from assets (offline)',
+                        'path': sqlmap_py
+                    }
+                else:
+                    return {
+                        'status': 'error',
+                        'message': 'sqlmap.py not found after copying from assets'
+                    }
+                    
+            except ImportError:
+                return {
+                    'status': 'error',
+                    'message': 'Chaquopy not available'
+                }
+                
+        except Exception as e:
+            logger.error(f"Assets loading error: {e}", exc_info=True)
+            return {
+                'status': 'error',
+                'message': f"Assets loading failed: {str(e)}"
+            }
+    
+    def _copy_assets_recursive(self, asset_path, target_path, assets):
+        """Recursively copy assets"""
+        try:
+            import java.io.InputStream as InputStream
+            import java.io.FileOutputStream as FileOutputStream
+            
+            # List items in this path
+            items = assets.list(asset_path)
+            
+            if items is None or len(items) == 0:
+                # This is a file, copy it
+                input_stream = assets.open(asset_path)
+                
+                # Create parent directories
+                os.makedirs(os.path.dirname(target_path), exist_ok=True)
+                
+                # Copy file
+                output_stream = FileOutputStream(target_path)
+                buffer = [0] * 1024
+                bytes_read = input_stream.read(buffer)
+                while bytes_read != -1:
+                    output_stream.write(buffer, 0, bytes_read)
+                    bytes_read = input_stream.read(buffer)
+                
+                input_stream.close()
+                output_stream.close()
+            else:
+                # This is a directory, recurse
+                os.makedirs(target_path, exist_ok=True)
+                for item in items:
+                    self._copy_assets_recursive(
+                        os.path.join(asset_path, item),
+                        os.path.join(target_path, item),
+                        assets
+                    )
+                    
+        except Exception as e:
+            logger.error(f"Error copying {asset_path}: {e}")
+    
     def install_from_github_zip(self):
         """Method 1: Direct GitHub ZIP download"""
         try:
