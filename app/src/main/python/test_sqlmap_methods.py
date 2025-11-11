@@ -714,6 +714,64 @@ except ImportError as e:
                 'execution_time': time.time() - start_time
             }
     
+    def _test_android_native(self, test_url):
+        """Test Method 10: Android Native Python API (No subprocess)"""
+        start_time = time.time()
+        
+        if not os.path.exists(self.sqlmap_path):
+            return {
+                'status': 'error',
+                'error': f'SQLMap not found at: {self.sqlmap_path}',
+                'execution_time': 0
+            }
+        
+        try:
+            logger.info("Testing Android Native Python API method...")
+            
+            # Import the Android runner
+            from sqlmap_android_runner import SQLMapAndroidRunner
+            
+            # Create runner
+            runner = SQLMapAndroidRunner(self.sqlmap_path)
+            
+            # Run SQLMap
+            logger.info(f"Running SQLMap natively with: {test_url}")
+            result = runner.run_sqlmap(['-u', test_url, '--batch', '--dbs', '--threads=1'])
+            
+            execution_time = time.time() - start_time
+            
+            if result['status'] == 'completed':
+                output = '\n'.join(result['output'][:100])  # First 100 lines
+                
+                return {
+                    'status': 'success',
+                    'output': output,
+                    'command': f'Python API: sqlmap.main() with args',
+                    'execution_time': execution_time,
+                    'note': 'Native Python API - no subprocess'
+                }
+            else:
+                return {
+                    'status': 'failed',
+                    'error': result.get('error', 'Unknown error'),
+                    'output': '\n'.join(result['output'][:50]),
+                    'command': 'Python API: sqlmap.main()',
+                    'execution_time': execution_time
+                }
+                
+        except ImportError as e:
+            return {
+                'status': 'error',
+                'error': f'sqlmap_android_runner not available: {str(e)}',
+                'execution_time': time.time() - start_time
+            }
+        except Exception as e:
+            return {
+                'status': 'error',
+                'error': str(e),
+                'execution_time': time.time() - start_time
+            }
+    
     def _test_simple_sql(self, test_url):
         """Test Method 9: Simple SQL injection test without SQLMap"""
         start_time = time.time()
