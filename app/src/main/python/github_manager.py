@@ -172,7 +172,7 @@ class GitHubManager:
                         if not os.path.exists('sqlmap'):
                             raise Exception("SQLMap directory not found after extraction")
                     
-                    logger.info(f"✅ Extraction complete")
+                    logger.info("✅ Extraction complete")
                     
                     # Verify sqlmap.py exists
                     sqlmap_py = os.path.join('sqlmap', 'sqlmap.py')
