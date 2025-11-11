@@ -35,6 +35,8 @@ class SQLMapTester:
             ("method_8", "Communicate method", self._test_communicate),
             ("method_9", "Simple SQL test (no SQLMap)", self._test_simple_sql),
             ("method_10", "Android Native Python API", self._test_android_native),
+            ("method_11", "Java ProcessBuilder", self._test_java_processbuilder),
+            ("method_12", "Java Runtime.exec", self._test_java_runtime_exec),
         ]
         
         results = {}
