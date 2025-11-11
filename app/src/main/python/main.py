@@ -188,6 +188,87 @@ def _run_task(task_id, command):
             logger.error(f"❌ Task {task_id} not found in tasks dictionary")
             return
         
+        # Check if we should use Android native runner
+        use_native = False
+        try:
+            from com.chaquo.python import Python
+            use_native = True
+            logger.info("🤖 Detected Android - will use native Python API")
+        except ImportError:
+            logger.info("💻 Not on Android - will use subprocess")
+        
+        if use_native:
+            # Use Android native runner
+            _run_task_native(task_id, command)
+        else:
+            # Use subprocess
+            _run_task_subprocess(task_id, command)
+            
+    except Exception as e:
+        logger.error(f"❌ Unexpected error in _run_task: {e}", exc_info=True)
+        if task_id in tasks:
+            tasks[task_id]['status'] = 'failed'
+            tasks[task_id]['error'] = f'Beklenmeyen hata: {str(e)}'
+
+def _run_task_native(task_id, command):
+    """Run SQLMap using native Python API (Android)"""
+    logger.info(f"🤖 Running task {task_id} with native Python API")
+    
+    try:
+        if task_id not in tasks:
+            return
+        
+        task = tasks[task_id]
+        
+        # Get SQLMap path
+        sqlmap_path = sqlmap.get_status().get('path')
+        if not sqlmap_path or not os.path.exists(sqlmap_path):
+            raise Exception("SQLMap not found")
+        
+        # Extract arguments from command
+        if isinstance(command, list):
+            args = command[2:]  # Skip python and sqlmap.py
+        else:
+            # Parse string command
+            import shlex
+            parts = shlex.split(command)
+            args = parts[2:]  # Skip python and sqlmap.py
+        
+        logger.info(f"Arguments: {args}")
+        
+        # Create runner
+        runner = SQLMapAndroidRunner(sqlmap_path)
+        
+        # Run SQLMap
+        result = runner.run_sqlmap(args)
+        
+        # Update task
+        if task_id in tasks:
+            tasks[task_id]['output'] = result.get('output', [])
+            tasks[task_id]['databases'] = result.get('databases', [])
+            tasks[task_id]['status'] = result.get('status', 'completed')
+            tasks[task_id]['progress'] = 100
+            
+            if result.get('error'):
+                tasks[task_id]['error'] = result['error']
+            
+            logger.info(f"✅ Task {task_id} completed: {result.get('status')}")
+            
+            # Save to history
+            if result.get('status') == 'completed':
+                _save_to_history(tasks[task_id])
+                
+    except Exception as e:
+        logger.error(f"❌ Native runner error: {e}", exc_info=True)
+        if task_id in tasks:
+            tasks[task_id]['status'] = 'failed'
+            tasks[task_id]['error'] = str(e)
+
+def _run_task_subprocess(task_id, command):
+    """Run SQLMap using subprocess (non-Android)"""
+    logger.info(f"💻 Running task {task_id} with subprocess")
+    
+    try:
         # Start process
         logger.info(f"🚀 Starting subprocess...")
         
