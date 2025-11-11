@@ -423,36 +423,54 @@ if __name__ == '__main__':
             # Remove existing directory
             if os.path.exists(self.sqlmap_dir):
                 shutil.rmtree(self.sqlmap_dir)
+                logger.info(f"Removed existing directory: {self.sqlmap_dir}")
             
-            # Extract
-            logger.info("Extracting...")
-            with zipfile.ZipFile(temp_zip_path, 'r') as zip_ref:
-                zip_ref.extractall()
+            # Extract to writable directory
+            logger.info(f"Extracting to: {self.work_dir}")
             
-            # Find and rename extracted folder
-            for item in os.listdir('.'):
-                if item.startswith('sqlmap-') and os.path.isdir(item):
-                    os.rename(item, self.sqlmap_dir)
-                    break
+            # Change to writable directory
+            original_dir = os.getcwd()
+            try:
+                os.chdir(self.work_dir)
+                logger.info(f"Changed to directory: {os.getcwd()}")
+                
+                with zipfile.ZipFile(temp_zip_path, 'r') as zip_ref:
+                    zip_ref.extractall()
+                
+                # Find and rename extracted folder
+                logger.info("Looking for extracted folder...")
+                for item in os.listdir('.'):
+                    if item.startswith('sqlmap-') and os.path.isdir(item):
+                        logger.info(f"Found: {item}, renaming to sqlmap")
+                        os.rename(item, 'sqlmap')
+                        break
+                
+                # Verify
+                if os.path.exists('sqlmap/sqlmap.py'):
+                    full_path = os.path.abspath('sqlmap/sqlmap.py')
+                    logger.info(f"✅ SQLMap installed at: {full_path}")
+                    
+                    return {
+                        'status': 'success',
+                        'message': f'Installed from {filename}',
+                        'path': full_path
+                    }
+                else:
+                    return {
+                        'status': 'error',
+                        'message': 'sqlmap.py not found after extraction'
+                    }
+                    
+            finally:
+                # Change back
+                os.chdir(original_dir)
+                logger.info(f"Changed back to: {os.getcwd()}")
             
             # Clean up
             os.unlink(temp_zip_path)
-            
-            # Verify
-            if os.path.exists(self.sqlmap_script):
-                logger.info(f"✅ SQLMap installed at: {self.sqlmap_script}")
-                return {
-                    'status': 'success',
-                    'message': f'Installed from {filename}',
-                    'path': os.path.abspath(self.sqlmap_script)
-                }
-            else:
-                return {
-                    'status': 'error',
-                    'message': 'sqlmap.py not found after extraction'
-                }
                 
         except Exception as e:
+            logger.error(f"Extraction error: {e}", exc_info=True)
             return {
                 'status': 'error',
                 'message': f"Extraction failed: {str(e)}"
