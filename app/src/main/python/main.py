@@ -12,6 +12,7 @@ import sys
 from datetime import datetime
 from sqlmap_wrapper import SQLMapWrapper
 from test_sqlmap_methods import SQLMapTester
+from sqlmap_installer import SQLMapInstaller
 
 # Configure logging
 logging.basicConfig(level=logging.DEBUG)
