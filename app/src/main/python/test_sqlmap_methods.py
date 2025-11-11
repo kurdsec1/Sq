@@ -535,3 +535,256 @@ except ImportError as e:
         # Sort by execution time
         working.sort(key=lambda x: x['execution_time'])
         return working[0]
+    
+    def _test_android_chaquopy(self, test_url):
+        """Test Method 7: Android Chaquopy specific method"""
+        start_time = time.time()
+        
+        if not os.path.exists(self.sqlmap_path):
+            return {
+                'status': 'error',
+                'error': f'SQLMap not found at: {self.sqlmap_path}',
+                'execution_time': 0
+            }
+        
+        try:
+            # Check if we're on Android
+            is_android = 'chaquopy' in sys.executable.lower() or 'android' in sys.platform.lower()
+            
+            if not is_android:
+                return {
+                    'status': 'skipped',
+                    'error': 'Not running on Android/Chaquopy',
+                    'execution_time': time.time() - start_time
+                }
+            
+            # Android specific approach with Chaquopy
+            try:
+                from com.chaquo.python import Python
+                python_platform = Python.getPlatform()
+                files_dir = python_platform.getApplication().getFilesDir().getPath()
+                
+                # Use files directory path
+                sqlmap_in_files = os.path.join(files_dir, "sqlmap", "sqlmap.py")
+                
+                if os.path.exists(sqlmap_in_files):
+                    sqlmap_script = sqlmap_in_files
+                else:
+                    sqlmap_script = self.sqlmap_path
+                
+                logger.info(f"Using SQLMap at: {sqlmap_script}")
+                
+            except ImportError:
+                sqlmap_script = self.sqlmap_path
+            
+            command = [sys.executable, sqlmap_script, '-u', test_url, '--batch', '--dbs', '--threads=1']
+            command_str = ' '.join(command)
+            
+            logger.info(f"Command: {command_str}")
+            
+            process = subprocess.Popen(
+                command,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                universal_newlines=True,
+                bufsize=1
+            )
+            
+            output_lines = []
+            timeout = 30
+            start = time.time()
+            
+            while True:
+                if time.time() - start > timeout:
+                    process.kill()
+                    return {
+                        'status': 'timeout',
+                        'error': f'Timeout after {timeout} seconds',
+                        'output': '\n'.join(output_lines),
+                        'command': command_str,
+                        'execution_time': time.time() - start_time
+                    }
+                
+                line = process.stdout.readline()
+                if not line:
+                    break
+                
+                output_lines.append(line.strip())
+                
+                if 'available databases' in line.lower() or 'back-end DBMS' in line:
+                    process.kill()
+                    return {
+                        'status': 'success',
+                        'output': '\n'.join(output_lines),
+                        'command': command_str,
+                        'execution_time': time.time() - start_time
+                    }
+            
+            process.wait()
+            execution_time = time.time() - start_time
+            
+            if process.returncode == 0 or len(output_lines) > 10:
+                return {
+                    'status': 'success',
+                    'output': '\n'.join(output_lines),
+                    'command': command_str,
+                    'execution_time': execution_time
+                }
+            else:
+                return {
+                    'status': 'failed',
+                    'error': f'Exit code: {process.returncode}',
+                    'output': '\n'.join(output_lines),
+                    'command': command_str,
+                    'execution_time': execution_time
+                }
+                
+        except Exception as e:
+            return {
+                'status': 'error',
+                'error': str(e),
+                'command': command_str if 'command_str' in locals() else 'N/A',
+                'execution_time': time.time() - start_time
+            }
+    
+    def _test_communicate(self, test_url):
+        """Test Method 8: Using communicate() instead of readline()"""
+        start_time = time.time()
+        
+        if not os.path.exists(self.sqlmap_path):
+            return {
+                'status': 'error',
+                'error': f'SQLMap not found at: {self.sqlmap_path}',
+                'execution_time': 0
+            }
+        
+        command = [sys.executable, self.sqlmap_path, '-u', test_url, '--batch', '--dbs', '--threads=1']
+        command_str = ' '.join(command)
+        
+        try:
+            logger.info(f"Command: {command_str}")
+            
+            process = subprocess.Popen(
+                command,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                universal_newlines=True
+            )
+            
+            # Use communicate with timeout
+            try:
+                output, error = process.communicate(timeout=30)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                output, error = process.communicate()
+                return {
+                    'status': 'timeout',
+                    'error': 'Timeout after 30 seconds',
+                    'output': output[:500],
+                    'command': command_str,
+                    'execution_time': time.time() - start_time
+                }
+            
+            execution_time = time.time() - start_time
+            
+            combined_output = output + error
+            
+            if process.returncode == 0 or 'available databases' in combined_output.lower() or len(output) > 100:
+                return {
+                    'status': 'success',
+                    'output': combined_output,
+                    'command': command_str,
+                    'execution_time': execution_time
+                }
+            else:
+                return {
+                    'status': 'failed',
+                    'error': f'Exit code: {process.returncode}',
+                    'output': combined_output,
+                    'command': command_str,
+                    'execution_time': execution_time
+                }
+                
+        except Exception as e:
+            return {
+                'status': 'error',
+                'error': str(e),
+                'command': command_str,
+                'execution_time': time.time() - start_time
+            }
+    
+    def _test_simple_sql(self, test_url):
+        """Test Method 9: Simple SQL injection test without SQLMap"""
+        start_time = time.time()
+        
+        try:
+            import requests
+            
+            test_payloads = [
+                "' OR '1'='1",
+                "' UNION SELECT 1--",
+                "' AND 1=1--",
+            ]
+            
+            results = []
+            vulnerable = False
+            
+            for payload in test_payloads:
+                try:
+                    # Add payload to URL
+                    if '?' in test_url:
+                        test_url_with_payload = f"{test_url}{payload}"
+                    else:
+                        test_url_with_payload = f"{test_url}?id=1{payload}"
+                    
+                    response = requests.get(test_url_with_payload, timeout=5)
+                    
+                    # Check for SQL errors or unusual behavior
+                    if any(keyword in response.text.lower() for keyword in ['sql', 'mysql', 'error', 'syntax']):
+                        vulnerable = True
+                    
+                    results.append({
+                        "payload": payload,
+                        "status_code": response.status_code,
+                        "vulnerable": vulnerable
+                    })
+                    
+                except Exception as e:
+                    results.append({
+                        "payload": payload,
+                        "error": str(e)
+                    })
+            
+            execution_time = time.time() - start_time
+            
+            output = f"Simple SQL Injection Test Results:\n"
+            output += f"Tested {len(test_payloads)} payloads\n"
+            output += f"Potentially vulnerable: {vulnerable}\n\n"
+            for result in results:
+                output += f"Payload: {result.get('payload')}\n"
+                if 'error' in result:
+                    output += f"  Error: {result['error']}\n"
+                else:
+                    output += f"  Status: {result.get('status_code')}\n"
+                    output += f"  Vulnerable: {result.get('vulnerable')}\n"
+            
+            return {
+                'status': 'success' if vulnerable else 'completed',
+                'output': output,
+                'command': 'Simple HTTP requests with SQL payloads',
+                'execution_time': execution_time,
+                'note': 'This is a basic test, not as comprehensive as SQLMap'
+            }
+            
+        except ImportError:
+            return {
+                'status': 'error',
+                'error': 'requests library not available',
+                'execution_time': time.time() - start_time
+            }
+        except Exception as e:
+            return {
+                'status': 'error',
+                'error': str(e),
+                'execution_time': time.time() - start_time
+            }
