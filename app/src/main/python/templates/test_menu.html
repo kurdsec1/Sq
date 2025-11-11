@@ -271,8 +271,18 @@
         <div class="section">
             <h2>SQLMap Durumu Kontrol</h2>
             <button class="btn btn-primary" onclick="checkSqlMapStatus()">🔍 SQLMap Durumunu Kontrol Et</button>
-            <button class="btn btn-secondary" onclick="installSqlMap()">📥 SQLMap Kur/Güncelle</button>
             <div id="sqlmapStatus" style="margin-top: 15px; padding: 15px; border-radius: 8px; display: none;"></div>
+            
+            <div style="margin-top: 20px;">
+                <h3 style="color: #00ff88; margin-bottom: 10px;">Kurulum Yöntemleri:</h3>
+                <p style="color: #aaa; margin-bottom: 10px;">Farklı yöntemlerle SQLMap kurulumunu deneyin:</p>
+                <button class="btn btn-primary" onclick="installSqlMap('all')">🚀 Tüm Yöntemleri Dene</button>
+                <button class="btn btn-secondary" onclick="installSqlMap('github_zip')">Method 1: GitHub ZIP</button>
+                <button class="btn btn-secondary" onclick="installSqlMap('codeload')">Method 2: Codeload</button>
+                <button class="btn btn-secondary" onclick="installSqlMap('git')">Method 3: Git Clone</button>
+                <button class="btn btn-secondary" onclick="installSqlMap('api')">Method 4: GitHub API</button>
+                <button class="btn btn-secondary" onclick="installSqlMap('stub')">Method 5: Test Stub</button>
+            </div>
         </div>
         
         <div class="section">
