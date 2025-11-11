@@ -63,8 +63,8 @@ def download_page():
 def download_zip():
     """Download the project as ZIP"""
     try:
-        # Try v4 first, then v3
-        for version in ['v4', 'v3']:
+        # Try latest versions first
+        for version in ['v5', 'v4', 'v3']:
             zip_path = f'/app/SQLMap-Test-Menu-{version}.zip'
             if os.path.exists(zip_path):
                 return send_file(
