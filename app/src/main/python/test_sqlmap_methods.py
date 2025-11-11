@@ -774,6 +774,100 @@ except ImportError as e:
                 'execution_time': time.time() - start_time
             }
     
+    def _test_java_processbuilder(self, test_url):
+        """Test Method 11: Java ProcessBuilder (Termux-like)"""
+        start_time = time.time()
+        
+        if not os.path.exists(self.sqlmap_path):
+            return {
+                'status': 'error',
+                'error': f'SQLMap not found at: {self.sqlmap_path}',
+                'execution_time': 0
+            }
+        
+        try:
+            logger.info("Testing Java ProcessBuilder method...")
+            
+            from sqlmap_java_bridge import SQLMapJavaBridge
+            
+            bridge = SQLMapJavaBridge(self.sqlmap_path)
+            result = bridge.run_with_java_process(['-u', test_url, '--batch', '--dbs', '--threads=1'])
+            
+            execution_time = time.time() - start_time
+            
+            output = '\n'.join(result.get('output', [])[:100])
+            
+            if result['status'] == 'completed':
+                return {
+                    'status': 'success',
+                    'output': output,
+                    'command': 'Java ProcessBuilder',
+                    'execution_time': execution_time,
+                    'note': 'Termux-like execution'
+                }
+            else:
+                return {
+                    'status': 'failed',
+                    'error': result.get('error', 'Unknown error'),
+                    'output': output,
+                    'command': 'Java ProcessBuilder',
+                    'execution_time': execution_time
+                }
+                
+        except Exception as e:
+            return {
+                'status': 'error',
+                'error': str(e),
+                'execution_time': time.time() - start_time
+            }
+    
+    def _test_java_runtime_exec(self, test_url):
+        """Test Method 12: Java Runtime.exec()"""
+        start_time = time.time()
+        
+        if not os.path.exists(self.sqlmap_path):
+            return {
+                'status': 'error',
+                'error': f'SQLMap not found at: {self.sqlmap_path}',
+                'execution_time': 0
+            }
+        
+        try:
+            logger.info("Testing Java Runtime.exec method...")
+            
+            from sqlmap_java_bridge import SQLMapJavaBridge
+            
+            bridge = SQLMapJavaBridge(self.sqlmap_path)
+            result = bridge.run_with_runtime_exec(['-u', test_url, '--batch', '--dbs', '--threads=1'])
+            
+            execution_time = time.time() - start_time
+            
+            output = '\n'.join(result.get('output', [])[:100])
+            
+            if result['status'] == 'completed':
+                return {
+                    'status': 'success',
+                    'output': output,
+                    'command': 'Java Runtime.exec',
+                    'execution_time': execution_time,
+                    'note': 'Alternative Java execution'
+                }
+            else:
+                return {
+                    'status': 'failed',
+                    'error': result.get('error', 'Unknown error'),
+                    'output': output,
+                    'command': 'Java Runtime.exec',
+                    'execution_time': execution_time
+                }
+                
+        except Exception as e:
+            return {
+                'status': 'error',
+                'error': str(e),
+                'execution_time': time.time() - start_time
+            }
+    
     def _test_simple_sql(self, test_url):
         """Test Method 9: Simple SQL injection test without SQLMap"""
         start_time = time.time()
