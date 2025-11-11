@@ -17,6 +17,7 @@ class SQLMapTester:
     
     def __init__(self, sqlmap_path):
         self.sqlmap_path = sqlmap_path
+        self.sqlmap_dir = os.path.dirname(sqlmap_path) if sqlmap_path else None
         self.test_results = {}
         self.test_logs = {}
         
